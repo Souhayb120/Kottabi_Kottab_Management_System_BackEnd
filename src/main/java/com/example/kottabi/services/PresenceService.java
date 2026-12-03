@@ -1,5 +1,7 @@
 package com.example.kottabi.services;
 
+import com.example.kottabi.enums.Statut;
+import java.util.Map;
 import com.example.kottabi.DTO.PresenceDTO.PresenceRequestDTO;
 import com.example.kottabi.DTO.PresenceDTO.PresenceResponseDTO;
 import com.example.kottabi.models.Presence;
@@ -22,4 +24,6 @@ public interface PresenceService {
     long countByStatut(String statut);
     Page<PresenceResponseDTO> getPresenceByStatut(String statut , int page ,int size);
 
+    /** Count per statut, every statut present (0 when none). */
+    Map<Statut, Long> compterParStatut();
 }

@@ -4,18 +4,31 @@ import com.example.kottabi.enums.Statut;
 import com.example.kottabi.models.Presence;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
+import java.util.List;
 
+// List queries load the élève in the same SELECT (no extra query per row).
 public interface PresenceRepo extends JpaRepository<Presence, Long> {
 
+    @EntityGraph(attributePaths = "eleve")
+    Page<Presence> findAll(Pageable pageable);
+
+    @EntityGraph(attributePaths = "eleve")
     Page<Presence> findByEleveUsername(String username, Pageable pageable);
 
-    Page<Presence> findByDate(LocalDate date ,Pageable pageable);
+    @EntityGraph(attributePaths = "eleve")
+    Page<Presence> findByDate(LocalDate date, Pageable pageable);
+
+    @EntityGraph(attributePaths = "eleve")
+    Page<Presence> findByStatut(Statut statut, Pageable pageable);
 
     long countByStatut(Statut statut);
 
-    Page<Presence> findByStatut(Statut statut , Pageable pageable);
-
+    /** Rows of [Statut, Long]. */
+    @Query("select p.statut, count(p) from Presence p group by p.statut")
+    List<Object[]> countGroupByStatut();
 }

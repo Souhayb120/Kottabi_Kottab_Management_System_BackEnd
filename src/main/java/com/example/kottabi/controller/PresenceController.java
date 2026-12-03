@@ -1,5 +1,7 @@
 package com.example.kottabi.controller;
 
+import java.util.Map;
+import com.example.kottabi.enums.Statut;
 import com.example.kottabi.DTO.PresenceDTO.PresenceRequestDTO;
 import com.example.kottabi.DTO.PresenceDTO.PresenceResponseDTO;
 import com.example.kottabi.services.PresenceService;
@@ -67,6 +69,13 @@ public class PresenceController {
 	) {
 		verifierAccesEleve(currentUser, username);
 		return presenceService.consulterPresencesByEleve(username, page, size);
+	}
+
+	/** All statut counts in one request. */
+	@GetMapping("/counts")
+	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
+	public Map<Statut, Long> compterParStatut() {
+		return presenceService.compterParStatut();
 	}
 
 	@GetMapping("countPresence/{statut}")

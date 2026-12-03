@@ -41,12 +41,12 @@ public class EnseignantServiceImpl implements EnseignantService {
 	@Override
 	public EnseignantResponseDTO ajouterEnseignant(EnseignantRequestDTO dto) {
 		Enseignant enseignant = enseignantMapper.toEntity(dto);
-		enseignant.setPassword(passwordGeneratorService.generatePassword());
-		emailService.sendPassword(enseignant.getEmail(),enseignant.getPassword());
-		enseignant.setPassword(passwordEncoder.encode(enseignant.getPassword()));
+		String password = passwordGeneratorService.generatePassword();
+		enseignant.setPassword(passwordEncoder.encode(password));
 		Enseignant saved = enseignantRepo.save(enseignant);
-		EnseignantResponseDTO enseignantResponseDTO = enseignantMapper.toDTO(saved);
-		return enseignantResponseDTO;
+		// Email only once the account exists.
+		emailService.sendPassword(saved.getEmail(), password);
+		return enseignantMapper.toDTO(saved);
 	}
 
 	@CacheEvict(cacheNames = {"enseignants", "progressions", "participations", "concours"}, allEntries = true)

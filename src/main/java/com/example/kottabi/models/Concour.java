@@ -1,5 +1,6 @@
 package com.example.kottabi.models;
 
+import org.hibernate.annotations.Formula;
 import com.example.kottabi.enums.NiveauHifz;
 import jakarta.persistence.*;
 import java.time.LocalDate;
@@ -26,6 +27,10 @@ public class Concour {
 
 	@Enumerated(value = EnumType.STRING)
 	private NiveauHifz niveauHifz;
+
+	/** Computed by the database in the same SELECT; read-only. */
+	@Formula("(select count(*) from participation p where p.concour_id = id)")
+	private long participantCount;
 
 	@OneToMany(mappedBy = "concour")
 	private List<Participation> participationList;

@@ -1,5 +1,7 @@
 package com.example.kottabi.services.ServiceImp;
 
+import java.util.Map;
+import java.util.EnumMap;
 import com.example.kottabi.Exceptions.ResourceNotFoundException;
 import com.example.kottabi.DTO.PresenceDTO.PresenceRequestDTO;
 import com.example.kottabi.DTO.PresenceDTO.PresenceResponseDTO;
@@ -92,9 +94,22 @@ public class PresenceServiceImpl implements PresenceService {
 	}
 
 	@Override
+	public Map<Statut, Long> compterParStatut() {
+		Map<Statut, Long> counts = new EnumMap<>(Statut.class);
+		for (Statut statut : Statut.values()) {
+			counts.put(statut, 0L);
+		}
+		for (Object[] row : presenceRepo.countGroupByStatut()) {
+			counts.put((Statut) row[0], (Long) row[1]);
+		}
+		return counts;
+	}
+
+	@Override
 	public long countByStatut(String statut) {
 		return presenceRepo.countByStatut(Statut.valueOf(statut));
 	}
+
 
 
 

@@ -59,12 +59,12 @@ public class EleveServiceImpl implements EleveService {
 	@Override
 	public EleveResponseDTO ajouterEleve(EleveRequestDTO dto) {
 		Eleve eleve = eleveMapper.toEntity(dto);
-		eleve.setPassword(passwordGeneratorService.generatePassword());
-		emailService.sendPassword(eleve.getEmail(), eleve.getPassword());
-		eleve.setPassword(passwordEncoder.encode(eleve.getPassword()));
+		String password = passwordGeneratorService.generatePassword();
+		eleve.setPassword(passwordEncoder.encode(password));
 		Eleve saved = eleveRepo.save(eleve);
-		EleveResponseDTO eleveResponseDTO = eleveMapper.toDTO(saved);
-		return eleveResponseDTO;
+		// Email only once the account exists (a duplicate username used to get an email anyway).
+		emailService.sendPassword(saved.getEmail(), password);
+		return eleveMapper.toDTO(saved);
 	}
 
 	@CacheEvict(cacheNames = {"eleves", "presences", "progressions", "participations", "concours"}, allEntries = true)
