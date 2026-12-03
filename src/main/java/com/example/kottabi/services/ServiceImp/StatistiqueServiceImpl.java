@@ -8,6 +8,7 @@ import com.example.kottabi.repositories.ParticipationRepo;
 import com.example.kottabi.repositories.ProgressionRepo;
 import com.example.kottabi.services.PresenceService;
 import com.example.kottabi.services.StatistiqueService;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,8 @@ public class StatistiqueServiceImpl implements StatistiqueService {
 		this.presenceService = presenceService;
 	}
 
+	/** Not evicted by writes: expires after RedisCacheConfig.STATS_TTL (1 min). */
+	@Cacheable(value = "stats", key = "'all'")
 	@Override
 	@Transactional(readOnly = true)
 	public StatistiquesDTO consulterStatistiques() {

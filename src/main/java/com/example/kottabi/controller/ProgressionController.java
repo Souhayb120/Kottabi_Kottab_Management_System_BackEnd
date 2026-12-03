@@ -1,5 +1,6 @@
 package com.example.kottabi.controller;
 
+import jakarta.validation.constraints.Max;
 import com.example.kottabi.DTO.ProgressionDTO.ProgressionRequestDTO;
 import com.example.kottabi.DTO.ProgressionDTO.ProgressionResponseDTO;
 import com.example.kottabi.services.ProgressionService;
@@ -41,7 +42,7 @@ public class ProgressionController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public Page<ProgressionResponseDTO> consulterProgressions(
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
 		return progressionService.consulterProgressions(page, size);
 	}
@@ -50,7 +51,7 @@ public class ProgressionController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT','ELEVE')")
 	public Page<ProgressionResponseDTO> consulterProgressionsByEleve(
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size,
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size,
 		@PathVariable String username,
 		@AuthenticationPrincipal UserDetails currentUser
 	) {
@@ -63,7 +64,7 @@ public class ProgressionController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public Page<ProgressionResponseDTO> consulterProgressionsByEnseignant(
 			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size,
+			@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size,
 			@PathVariable String username
 	) {
 		return progressionService.consulterProgressionByEnseignantUserName(username,page,size);
@@ -82,7 +83,7 @@ public class ProgressionController {
 	@GetMapping("/recentProgressions")
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public Page<ProgressionResponseDTO> recentProgressions(@RequestParam(defaultValue = "0") int page,
-								   @RequestParam(defaultValue = "6") int size){
+								   @RequestParam(defaultValue = "6") @Max(PageLimits.MAX_SIZE) int size){
 
 		return progressionService.getRecentProgressions(page,size);
 	}

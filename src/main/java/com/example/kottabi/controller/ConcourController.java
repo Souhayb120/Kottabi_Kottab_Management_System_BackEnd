@@ -1,5 +1,6 @@
 package com.example.kottabi.controller;
 
+import jakarta.validation.constraints.Max;
 import com.example.kottabi.DTO.ConcourDTO.ConcourRequestDTO;
 import com.example.kottabi.DTO.ConcourDTO.ConcourResponseDTO;
 import com.example.kottabi.services.ConcourService;
@@ -29,7 +30,7 @@ public class ConcourController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public Page<ConcourResponseDTO> findAllConcours(
 			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size
+			@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
 		return concourService.consulterConcours(page, size);
 	}
@@ -38,7 +39,7 @@ public class ConcourController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public Page<ConcourResponseDTO> findConcoursByType(
 			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size,
+			@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size,
 			@RequestParam(defaultValue = "") String type
 
 			) {

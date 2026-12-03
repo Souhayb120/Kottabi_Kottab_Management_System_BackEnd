@@ -1,5 +1,6 @@
 package com.example.kottabi.controller;
 
+import jakarta.validation.constraints.Max;
 import com.example.kottabi.DTO.ParticipationDTO.ParticipationRequestDTO;
 import com.example.kottabi.DTO.ParticipationDTO.ParticipationResponseDTO;
 import com.example.kottabi.services.ParticipationService;
@@ -43,7 +44,7 @@ public class ParticipationController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public Page<ParticipationResponseDTO> findAll(
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
 		return participationService.findAll(page, size);
 	}
@@ -53,7 +54,7 @@ public class ParticipationController {
 	public Page<ParticipationResponseDTO> findByEnseignantUsername(
 		@PathVariable String username,
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
 		return participationService.findParticipationByEnseignantUserName(username,page,size);
 	}
@@ -63,7 +64,7 @@ public class ParticipationController {
 	public Page<ParticipationResponseDTO> findByEleveUsername(
 			@PathVariable String username,
 			@RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "10") int size,
+			@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size,
 			@AuthenticationPrincipal UserDetails currentUser
 	) {
 		verifierAccesEleve(currentUser, username);

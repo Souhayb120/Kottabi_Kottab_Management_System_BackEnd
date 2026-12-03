@@ -36,7 +36,7 @@ Required env (read from `.env`, which is gitignored): `SPRING_DATABASE_URL`, `SP
 ## Conventions
 
 - Roles: `ADMIN`, `ENSEIGNANT`, `ELEVE`. The JWT carries `sub` = username and `role` = `ROLE_<ROLE>`; the frontend decodes both.
-- List endpoints return Spring `Page<DTO>` (`page`, `size` query params, 0-based). The frontend reads `content`, `totalPages`, `totalElements`.
+- List endpoints return Spring `Page<DTO>` (`page`, `size` query params, 0-based). Put `@Max(PageLimits.MAX_SIZE)` (1000) on every `size` param: each page/size is its own cache entry. The frontend reads `content`, `totalPages`, `totalElements`.
 - Controllers return DTOs, never entities (entities hold the password hash). `/api/user` returns `UserResponseDTO`.
 - Domain names are French (`ajouterEleve`, `consulterEleves`, `supprimer…`); keep the existing naming when adding methods.
 - Every write method must `@CacheEvict` the cache that its reads use (names must match exactly), plus every cache whose DTOs embed that entity (e.g. an élève edit also evicts `presences`, `progressions`, `participations`, `concours`). Cache keys are prefixed (`'id:'`, `'username:'`, `'page:'`) so different lookups can't collide.
@@ -50,5 +50,6 @@ Required env (read from `.env`, which is gitignored): `SPRING_DATABASE_URL`, `SP
 
 - Only `/api/auth/login` (and Swagger) is public. `/api/auth/register` is ADMIN-only; `changePassword` acts on the token's user, never a username from the body.
 - Generated report PDFs contain student data: they go to `kottabi.reports.dir`, which is gitignored. Never write them under `src/`.
+- Redis keys look like `kottabi:<build time>:eleves::page:0-10-ASC` (`config/RedisCacheConfig`; the build time comes from build-info, `dev` without it), so a new build never reads entries serialized by an old one. `stats` is never evicted, it expires after 1 min. `allEntries` evictions use SCAN.
 - Redis is optional at runtime: `config/CacheConfig` turns cache errors into misses (logged as `Cache … failed`), and the Redis timeouts are 500 ms. Entries that missed an eviction during an outage expire after `CACHE_TTL`.
 - Flyway owns the schema (`ddl-auto=none`): an entity change without a matching migration fails at runtime. Enums are stored as strings (`@Enumerated(EnumType.STRING)`, VARCHAR columns since V3).

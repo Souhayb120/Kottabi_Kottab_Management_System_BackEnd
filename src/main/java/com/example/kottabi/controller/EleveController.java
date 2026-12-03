@@ -1,5 +1,6 @@
 package com.example.kottabi.controller;
 
+import jakarta.validation.constraints.Max;
 import com.example.kottabi.DTO.AI_DTO.AiRapportRequestDTO;
 import com.example.kottabi.DTO.EleveDTO.EleveRequestDTO;
 import com.example.kottabi.DTO.EleveDTO.EleveResponseDTO;
@@ -36,7 +37,7 @@ public class EleveController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public Page<EleveResponseDTO> consulterEleves(
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size,
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size,
 		@RequestParam(defaultValue = "asc") String direction
 	) {
 		return eleveService.consulterEleves(page, size,direction);

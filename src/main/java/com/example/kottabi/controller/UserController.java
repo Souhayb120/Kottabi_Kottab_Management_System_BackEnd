@@ -1,5 +1,6 @@
 package com.example.kottabi.controller;
 
+import jakarta.validation.constraints.Max;
 import com.example.kottabi.DTO.UserDTO.UserResponseDTO;
 import com.example.kottabi.config.UserService;
 import org.springframework.data.domain.Page;
@@ -23,7 +24,7 @@ public class UserController {
 	@GetMapping
 	public Page<UserResponseDTO> findAllUsers(
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
 		return userService.findAllUsers(page, size).map(UserResponseDTO::from);
 	}

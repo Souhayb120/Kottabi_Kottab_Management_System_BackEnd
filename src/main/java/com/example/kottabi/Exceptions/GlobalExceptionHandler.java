@@ -14,6 +14,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -21,6 +22,7 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Every error leaves the API as { timestamp, status, error, message } (validation errors: field → message). */
 @Slf4j
@@ -71,6 +73,16 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
 		return body(HttpStatus.BAD_REQUEST, "Valeur invalide pour le paramètre '" + ex.getName() + "'");
+	}
+
+	/** Constraint on a query/path parameter, e.g. size above PageLimits.MAX_SIZE: "size : ...". */
+	@ExceptionHandler(HandlerMethodValidationException.class)
+	public ResponseEntity<Map<String, Object>> handleMethodValidation(HandlerMethodValidationException ex) {
+		String message = ex.getParameterValidationResults().stream()
+			.flatMap(result -> result.getResolvableErrors().stream()
+				.map(error -> result.getMethodParameter().getParameterName() + " : " + error.getDefaultMessage()))
+			.collect(Collectors.joining(", "));
+		return body(HttpStatus.BAD_REQUEST, message);
 	}
 
 	@ExceptionHandler(MissingServletRequestParameterException.class)

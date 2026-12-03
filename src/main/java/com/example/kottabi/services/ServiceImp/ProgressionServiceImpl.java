@@ -38,6 +38,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 		this.enseignantRepo = enseignantRepo;
 	}
 
+	@Cacheable(value = "progressions", key = "'recent:' + #page + '-' + #size")
 	@Override
 	public Page<ProgressionResponseDTO> getRecentProgressions(int page, int size) {
 		Pageable pageable = PageRequest.of(page,size);
@@ -68,7 +69,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 		return progressionMapper.toDTO(progressionSaved);
 	}
 
-	@Cacheable(value = "progressions", key = "#page + '-' + #size")
+	@Cacheable(value = "progressions", key = "'page:' + #page + '-' + #size")
 	@Override
 	public Page<ProgressionResponseDTO> consulterProgressions(int page, int size) {
 		Pageable pageable = PageRequest.of(page, size);
@@ -116,6 +117,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 	}
 
 
+	@Cacheable(value = "progressions", key = "'eleve:' + #username + '-' + #page + '-' + #size")
 	@Override
 	public Page<ProgressionResponseDTO> consulterProgressionByEleveUserName(String username, int page, int size) {
 		Pageable pageable = PageRequest.of(page, size);
@@ -123,6 +125,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 		return progressions.map(progression -> progressionMapper.toDTO(progression));
 	}
 
+	@Cacheable(value = "progressions", key = "'enseignant:' + #username + '-' + #page + '-' + #size")
 	@Override
 	public Page<ProgressionResponseDTO> consulterProgressionByEnseignantUserName(String username, int page, int size) {
 		Pageable pageable = PageRequest.of(page, size);

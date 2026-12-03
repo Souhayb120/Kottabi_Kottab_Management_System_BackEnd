@@ -1,5 +1,6 @@
 package com.example.kottabi.controller;
 
+import jakarta.validation.constraints.Max;
 import java.util.Map;
 import com.example.kottabi.enums.Statut;
 import com.example.kottabi.DTO.PresenceDTO.PresenceRequestDTO;
@@ -54,7 +55,7 @@ public class PresenceController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public Page<PresenceResponseDTO> consulterLesAbsences(
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
 		return presenceService.consulterLesAbsences(page, size);
 	}
@@ -64,7 +65,7 @@ public class PresenceController {
 	public Page<PresenceResponseDTO> consulterPresencesByEleve(
 		@PathVariable String username,
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size,
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size,
 		@AuthenticationPrincipal UserDetails currentUser
 	) {
 		verifierAccesEleve(currentUser, username);
@@ -86,7 +87,7 @@ public class PresenceController {
     @PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
     public Page<PresenceResponseDTO> consulterPresencesDuJour(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
     ) {
         return presenceService.getCurrentDayPresence(page ,size);
     }
@@ -96,7 +97,7 @@ public class PresenceController {
     @PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
     public Page<PresenceResponseDTO> filterPresenceByStatut(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size,
             @RequestParam String statut
     ) {
         return presenceService.getPresenceByStatut(statut , page , size);

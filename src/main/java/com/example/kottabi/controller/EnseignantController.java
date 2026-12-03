@@ -1,5 +1,6 @@
 package com.example.kottabi.controller;
 
+import jakarta.validation.constraints.Max;
 import com.example.kottabi.DTO.EnseignantDTO.EnseignantRequestDTO;
 import com.example.kottabi.DTO.EnseignantDTO.EnseignantResponseDTO;
 import com.example.kottabi.services.EnseignantService;
@@ -34,7 +35,7 @@ public class EnseignantController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public Page<EnseignantResponseDTO> consulterEnseignants(
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
 		return enseignantService.consulterEnseignants(page, size);
 	}
@@ -67,7 +68,7 @@ public class EnseignantController {
 	public Page<EnseignantResponseDTO> findEnseignantsBySpecialite(
 		@PathVariable String specialite,
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") int size
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
 		return enseignantService.consulterEnseignantBySpecialite(specialite, page, size);
 	}
