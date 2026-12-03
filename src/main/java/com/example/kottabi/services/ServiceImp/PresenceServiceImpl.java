@@ -17,12 +17,16 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 
 @Service
 public class PresenceServiceImpl implements PresenceService {
+
+	static final String DUPLICATE_PRESENCE = "Une présence existe déjà pour cet élève à cette date";
 
 	private final PresenceMapper presenceMapper;
 	private final PresenceRepo presenceRepo;
@@ -39,6 +43,9 @@ public class PresenceServiceImpl implements PresenceService {
 	public PresenceResponseDTO enregistrerAbsenceEleve(PresenceRequestDTO presenceRequestDTO) {
 		Eleve eleve = eleveRepo.findById(presenceRequestDTO.getEleveId())
 				.orElseThrow(() -> new ResourceNotFoundException("Eleve not found"));
+		if (presenceRepo.existsByEleveIdAndDate(eleve.getId(), presenceRequestDTO.getDate())) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, DUPLICATE_PRESENCE);
+		}
 		Presence presence = new Presence();
 
 		presence.setDate(presenceRequestDTO.getDate());

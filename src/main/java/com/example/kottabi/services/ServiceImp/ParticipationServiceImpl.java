@@ -19,10 +19,14 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ParticipationServiceImpl implements ParticipationService {
+
+	static final String DUPLICATE_PARTICIPATION = "Cet élève a déjà un résultat dans ce concours";
 
 	private final ParticipationRepo participationRepo;
 	private final ParticipationMapper participationMapper;
@@ -48,6 +52,9 @@ public class ParticipationServiceImpl implements ParticipationService {
 	@CacheEvict(cacheNames = {"participations", "concours"}, allEntries = true)
 	@Override
 	public ParticipationResponseDTO registerParticipation(ParticipationRequestDTO participationRequestDTO) {
+		if (participationRepo.existsByEleveIdAndConcourId(participationRequestDTO.getEleveId(), participationRequestDTO.getConcourId())) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, DUPLICATE_PARTICIPATION);
+		}
 		Participation participation = participationMapper.toEntity(participationRequestDTO);
 		Eleve eleve = eleveRepo
 			.findById(participationRequestDTO.getEleveId())
@@ -100,6 +107,10 @@ public class ParticipationServiceImpl implements ParticipationService {
 		Participation participation = participationRepo
 			.findById(id)
 			.orElseThrow(() -> new ResourceNotFoundException("participation not found !! "));
+		if (participationRepo.existsByEleveIdAndConcourIdAndIdNot(
+			participationRequestDTO.getEleveId(), participationRequestDTO.getConcourId(), id)) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, DUPLICATE_PARTICIPATION);
+		}
 
 		participation.setNote(participationRequestDTO.getNote());
 		participation.setCommentaire(participationRequestDTO.getCommentaire());

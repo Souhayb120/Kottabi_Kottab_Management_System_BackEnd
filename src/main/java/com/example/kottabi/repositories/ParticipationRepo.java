@@ -12,6 +12,10 @@ public interface ParticipationRepo extends JpaRepository<Participation, Long> {
     @EntityGraph(attributePaths = {"concour", "eleve", "enseignant"})
     Page<Participation> findAll(Pageable pageable);
 
+    boolean existsByEleveIdAndConcourId(long eleveId, long concourId);
+
+    boolean existsByEleveIdAndConcourIdAndIdNot(long eleveId, long concourId, long id);
+
     @EntityGraph(attributePaths = {"concour", "eleve", "enseignant"})
     Page<Participation> findByEleveUsername(String eleveUsername, Pageable pageable);
 

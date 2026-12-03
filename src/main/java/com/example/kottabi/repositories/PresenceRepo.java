@@ -17,6 +17,8 @@ public interface PresenceRepo extends JpaRepository<Presence, Long> {
     @EntityGraph(attributePaths = "eleve")
     Page<Presence> findAll(Pageable pageable);
 
+    boolean existsByEleveIdAndDate(long eleveId, LocalDate date);
+
     @EntityGraph(attributePaths = "eleve")
     Page<Presence> findByEleveUsername(String username, Pageable pageable);
 

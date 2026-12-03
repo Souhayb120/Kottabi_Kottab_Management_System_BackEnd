@@ -96,10 +96,19 @@ public class GlobalExceptionHandler {
 		return body(HttpStatus.BAD_REQUEST, ex.getMessage());
 	}
 
-	/** Unique constraints: username or email already taken. */
+	/** Unique constraints. Services check presence/participation duplicates first; this covers races. */
 	@ExceptionHandler(DataIntegrityViolationException.class)
 	public ResponseEntity<Map<String, Object>> handleConflict(DataIntegrityViolationException ex) {
-		return body(HttpStatus.CONFLICT, "Cette valeur existe déjà (nom d'utilisateur ou email)");
+		String cause = String.valueOf(ex.getMostSpecificCause().getMessage());
+		String message;
+		if (cause.contains("uk_presence_eleve_date")) {
+			message = "Une présence existe déjà pour cet élève à cette date";
+		} else if (cause.contains("uk_participation_eleve_concour")) {
+			message = "Cet élève a déjà un résultat dans ce concours";
+		} else {
+			message = "Cette valeur existe déjà (nom d'utilisateur ou email)";
+		}
+		return body(HttpStatus.CONFLICT, message);
 	}
 
 	/** ResponseStatusException and other exceptions that already carry their status. */

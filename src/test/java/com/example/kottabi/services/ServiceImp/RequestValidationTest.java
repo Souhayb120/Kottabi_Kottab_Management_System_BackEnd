@@ -1,0 +1,66 @@
+package com.example.kottabi.services.ServiceImp;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import com.example.kottabi.DTO.ConcourDTO.ConcourRequestDTO;
+import com.example.kottabi.DTO.ParticipationDTO.ParticipationRequestDTO;
+import com.example.kottabi.DTO.ProgressionDTO.ProgressionRequestDTO;
+import com.example.kottabi.enums.NiveauHifz;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import java.time.LocalDate;
+import java.util.Set;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+
+/** The rules @Valid enforces on request bodies (the frontend can be bypassed). */
+class RequestValidationTest {
+
+	private static final Validator VALIDATOR = Validation.buildDefaultValidatorFactory().getValidator();
+
+	private static Set<String> invalidFields(Object dto) {
+		Set<String> fields = new TreeSet<>();
+		VALIDATOR.validate(dto).forEach(v -> fields.add(v.getPropertyPath().toString()));
+		return fields;
+	}
+
+	private static ProgressionRequestDTO progression(String sourat, int debut, int fin) {
+		return new ProgressionRequestDTO(sourat, debut, fin, 4, 3);
+	}
+
+	private static ParticipationRequestDTO participation(double note, int classement) {
+		return new ParticipationRequestDTO(note, "", classement, 1, 4, 3);
+	}
+
+	@Test
+	void validProgressionPasses() {
+		assertEquals(Set.of(), invalidFields(progression("الفاتحة", 1, 7)));
+		assertEquals(Set.of(), invalidFields(progression("البقرة", 286, 286)));
+	}
+
+	@Test
+	void progressionRejectsBlankSouratReversedVersesAndOutOfRangeVerses() {
+		assertEquals(Set.of("sourat"), invalidFields(progression(" ", 1, 7)));
+		assertEquals(Set.of("versetFinApresDebut"), invalidFields(progression("الفاتحة", 7, 1)));
+		assertEquals(Set.of("versetDebut"), invalidFields(progression("الفاتحة", 0, 7)));
+		assertEquals(Set.of("versetFin"), invalidFields(progression("البقرة", 1, 287)));
+		assertEquals(Set.of("eleveId", "enseignantId"), invalidFields(new ProgressionRequestDTO("الفاتحة", 1, 7, 0, 0)));
+	}
+
+	@Test
+	void concoursNeedsNameDateAndLevel() {
+		assertEquals(Set.of(), invalidFields(new ConcourRequestDTO("مسابقة", null, LocalDate.of(2026, 12, 1), NiveauHifz.HIFZ_15_HIZB)));
+		assertEquals(Set.of("dateCreation", "niveauHifz", "nom"), invalidFields(new ConcourRequestDTO("", "", null, null)));
+		assertEquals(Set.of("description"),
+			invalidFields(new ConcourRequestDTO("مسابقة", "x".repeat(1001), LocalDate.of(2026, 12, 1), NiveauHifz.HIFZ_15_HIZB)));
+	}
+
+	@Test
+	void participationNoteIsOutOf20AndRankStartsAt1() {
+		assertEquals(Set.of(), invalidFields(participation(0, 1)));
+		assertEquals(Set.of(), invalidFields(participation(20, 3)));
+		assertEquals(Set.of("note"), invalidFields(participation(20.5, 1)));
+		assertEquals(Set.of("note"), invalidFields(participation(-1, 1)));
+		assertEquals(Set.of("classement"), invalidFields(participation(15, 0)));
+	}
+}

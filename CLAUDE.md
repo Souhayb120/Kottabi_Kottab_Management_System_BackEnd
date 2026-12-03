@@ -42,6 +42,7 @@ Required env (read from `.env`, which is gitignored): `SPRING_DATABASE_URL`, `SP
 - Every write method must `@CacheEvict` the cache that its reads use (names must match exactly), plus every cache whose DTOs embed that entity (e.g. an élève edit also evicts `presences`, `progressions`, `participations`, `concours`). Cache keys are prefixed (`'id:'`, `'username:'`, `'page:'`) so different lookups can't collide.
 - Paged list queries that map to DTOs with nested entities declare `@EntityGraph(attributePaths = ...)` in the repository so associations load in the same SELECT. Don't put whole collections in list DTOs; expose a count (see `Concour.participantCount`, a `@Formula`).
 - Dashboard counters come from `GET /api/stats` (one request); attendance counts from `GET /api/presence/counts`.
+- Request DTOs carry the real validation (the frontend can be bypassed): every write body is `@Valid`. Participation notes are out of 20. One presence per élève per day and one participation per élève per concours (unique keys in V5): services check first and throw `ResponseStatusException(CONFLICT)` with a French message.
 - Throw `ResourceNotFoundException` (404) for missing rows, never a bare `RuntimeException` (500). `GlobalExceptionHandler` maps auth errors to 401/403, bad input/enums to 400 and unique-constraint violations to 409.
 - Schema changes go in a new Flyway migration, never by editing an applied one.
 - An ELEVE may only read their own data: reuse the `verifierAccesEleve` check pattern on any `/eleve/{username}` endpoint.
