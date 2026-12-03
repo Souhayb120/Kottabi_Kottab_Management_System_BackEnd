@@ -30,6 +30,7 @@ public class SecurityConfig {
 
 	private final JwtAuthFilter jwtAuthFilter;
 	private final UserService userService;
+	private final JsonAuthenticationEntryPoint authenticationEntryPoint;
 
 	@Bean
 	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -43,6 +44,8 @@ public class SecurityConfig {
 								.anyRequest().authenticated()
 				)
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+				// Missing/invalid/expired token -> 401 (the default without form/basic login is 403).
+				.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(authenticationEntryPoint))
 				.authenticationProvider(authenticationProvider())
 				.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 

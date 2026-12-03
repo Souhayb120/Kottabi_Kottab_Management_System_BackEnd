@@ -1,5 +1,6 @@
 package com.example.kottabi.config;
 
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -54,6 +55,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                     }
                 }
             }
+        } catch (JwtException | IllegalArgumentException e) {
+            // Expired, tampered or malformed token: the request continues unauthenticated and gets a 401.
+            log.debug("Rejected JWT: {}", e.getMessage());
         } catch (Exception e) {
             log.error("Error processing JWT token", e);
         }
