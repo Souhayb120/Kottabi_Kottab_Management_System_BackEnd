@@ -37,7 +37,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		this.passwordGeneratorService = passwordGeneratorService;
 	}
 
-	@CacheEvict(value = "enseignants", allEntries = true)
+	@CacheEvict(cacheNames = {"enseignants", "progressions", "participations", "concours"}, allEntries = true)
 	@Override
 	public EnseignantResponseDTO ajouterEnseignant(EnseignantRequestDTO dto) {
 		Enseignant enseignant = enseignantMapper.toEntity(dto);
@@ -49,7 +49,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		return enseignantResponseDTO;
 	}
 
-	@CacheEvict(value = "enseignants", allEntries = true)
+	@CacheEvict(cacheNames = {"enseignants", "progressions", "participations", "concours"}, allEntries = true)
 	@Override
 	public EnseignantResponseDTO editEnseignant(long id, EnseignantRequestDTO enseignantRequestDTO) {
 		Enseignant enseignant = enseignantRepo
@@ -71,7 +71,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		return enseignantMapper.toDTO(enseignantRepo.save(enseignant));
 	}
 
-	@CacheEvict(value = "enseignant" , key = "#id")
+	@CacheEvict(cacheNames = {"enseignants", "progressions", "participations", "concours"}, allEntries = true)
 	@Override
 	public void supprimerEnseignant(long id) {
 		Enseignant enseignant = enseignantRepo
@@ -86,7 +86,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		return enseignantRepo.count();
 	}
 
-	@Cacheable(value = "enseignant", key = "#id")
+	@Cacheable(value = "enseignants", key = "'id:' + #id")
 	@Override
 	public EnseignantResponseDTO consulterEnseignantById(long id) {
 		Enseignant enseignant = enseignantRepo
@@ -96,7 +96,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		return enseignantMapper.toDTO(enseignant);
 	}
 
-	@Cacheable(value = "enseignant", key = "#username")
+	@Cacheable(value = "enseignants", key = "'username:' + #username")
 	@Override
 	public EnseignantResponseDTO consulterEnseignantByUsername(String username) {
 		Enseignant enseignant = enseignantRepo
@@ -106,7 +106,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		return enseignantMapper.toDTO(enseignant);
 	}
 
-	@Cacheable(value = "enseignant", key = "#specialite + '-' + #page + '-' + #size")
+	@Cacheable(value = "enseignants", key = "'specialite:' + #specialite + '-' + #page + '-' + #size")
 	@Override
 	public Page<EnseignantResponseDTO> consulterEnseignantBySpecialite(String specialite, int page, int size) {
 		Pageable pageable = PageRequest.of(page, size);
@@ -116,7 +116,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		return enseignants.map(enseignantMapper::toDTO);
 	}
 
-	@Cacheable(value = "enseignant", key = "#pageNumber + '-' + #pageSize")
+	@Cacheable(value = "enseignants", key = "'page:' + #pageNumber + '-' + #pageSize")
 	@Override
 	public Page<EnseignantResponseDTO> consulterEnseignants(int pageNumber, int pageSize) {
 		Pageable pageable = PageRequest.of(pageNumber, pageSize);

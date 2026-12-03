@@ -1,5 +1,6 @@
 package com.example.kottabi.services.ServiceImp;
 
+import com.example.kottabi.Exceptions.ResourceNotFoundException;
 import com.example.kottabi.DTO.ProgressionDTO.ProgressionRequestDTO;
 import com.example.kottabi.DTO.ProgressionDTO.ProgressionResponseDTO;
 import com.example.kottabi.mapper.ProgressionMapper;
@@ -57,11 +58,11 @@ public class ProgressionServiceImpl implements ProgressionService {
 
 		Eleve eleve = eleveRepo
 			.findById(progressionRequestDTO.getEleveId())
-			.orElseThrow(() -> new RuntimeException("Eleve not found !!"));
+			.orElseThrow(() -> new ResourceNotFoundException("Eleve not found !!"));
 
 		Enseignant enseignant = enseignantRepo
 			.findById(progressionRequestDTO.getEnseignantId())
-			.orElseThrow(() -> new RuntimeException("Enseignant not found !!"));
+			.orElseThrow(() -> new ResourceNotFoundException("Enseignant not found !!"));
 
 		progression.setEleve(eleve);
 		progression.setEnseignant(enseignant);
@@ -86,7 +87,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 	public void supprimerProgression(long id) {
 		Progression progression = progressionRepo
 			.findById(id)
-			.orElseThrow(() -> new RuntimeException("Progression not found !!"));
+			.orElseThrow(() -> new ResourceNotFoundException("Progression not found !!"));
 
 		progressionRepo.delete(progression);
 	}
@@ -96,7 +97,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 	public ProgressionResponseDTO modifierProgressionById(long id, ProgressionRequestDTO progressionRequestDTO) {
 		Progression progression = progressionRepo
 			.findById(id)
-			.orElseThrow(() -> new RuntimeException("Progression not found !!"));
+			.orElseThrow(() -> new ResourceNotFoundException("Progression not found !!"));
 
 		progression.setSourat(progressionRequestDTO.getSourat());
 		progression.setVersetDebut(progressionRequestDTO.getVersetDebut());
@@ -104,11 +105,11 @@ public class ProgressionServiceImpl implements ProgressionService {
 
 		Eleve eleve = eleveRepo
 			.findById(progressionRequestDTO.getEleveId())
-			.orElseThrow(() -> new RuntimeException("Eleve not found !!"));
+			.orElseThrow(() -> new ResourceNotFoundException("Eleve not found !!"));
 
 		Enseignant enseignant = enseignantRepo
 			.findById(progressionRequestDTO.getEnseignantId())
-			.orElseThrow(() -> new RuntimeException("Enseignant not found !!"));
+			.orElseThrow(() -> new ResourceNotFoundException("Enseignant not found !!"));
 
 		progression.setEleve(eleve);
 		progression.setEnseignant(enseignant);

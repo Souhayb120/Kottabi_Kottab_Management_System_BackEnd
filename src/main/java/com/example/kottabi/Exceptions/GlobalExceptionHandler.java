@@ -1,47 +1,115 @@
 package com.example.kottabi.Exceptions;
 
-
-
-
-
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponseException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.http.*;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+/** Every error leaves the API as { timestamp, status, error, message } (validation errors: field → message). */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
-        Map<String, Object> error = new HashMap<>();
-        error.put("timestamp", LocalDateTime.now());
-        error.put("status", 404);
-        error.put("error", "Not Found");
-        error.put("message", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-    }
 
+	private static ResponseEntity<Map<String, Object>> body(HttpStatusCode status, String message) {
+		Map<String, Object> error = new LinkedHashMap<>();
+		error.put("timestamp", LocalDateTime.now());
+		error.put("status", status.value());
+		HttpStatus known = HttpStatus.resolve(status.value());
+		error.put("error", known != null ? known.getReasonPhrase() : "Error");
+		error.put("message", message);
+		return ResponseEntity.status(status).body(error);
+	}
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String,String>> handleValidation(MethodArgumentNotValidException ex){
+	@ExceptionHandler(ResourceNotFoundException.class)
+	public ResponseEntity<Map<String, Object>> handleResourceNotFound(ResourceNotFoundException ex) {
+		return body(HttpStatus.NOT_FOUND, ex.getMessage());
+	}
 
-        Map<String,String> errors = new HashMap<>();
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
+		Map<String, String> errors = new HashMap<>();
+		ex.getBindingResult().getFieldErrors().forEach(error -> errors.put(error.getField(), error.getDefaultMessage()));
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errors);
+	}
 
-        ex.getBindingResult().getFieldErrors().forEach(error -> {
+	/** Wrong username or password on login (otherwise Spring answers 403). */
+	@ExceptionHandler(AuthenticationException.class)
+	public ResponseEntity<Map<String, Object>> handleAuthentication(AuthenticationException ex) {
+		return body(HttpStatus.UNAUTHORIZED, "Nom d'utilisateur ou mot de passe incorrect");
+	}
 
-            String fieldName = error.getField();
+	/** @PreAuthorize refusals and verifierAccesEleve: keep them 403 (the catch-all below would make them 500). */
+	@ExceptionHandler(AccessDeniedException.class)
+	public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
+		return body(HttpStatus.FORBIDDEN, ex.getMessage());
+	}
 
-            String errorMessage = error.getDefaultMessage();
+	/** Malformed JSON or an unknown enum value in the body (e.g. statut, niveauHifz, role). */
+	@ExceptionHandler(HttpMessageNotReadableException.class)
+	public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
+		return body(HttpStatus.BAD_REQUEST, "Corps de requête invalide");
+	}
 
-            errors.put(fieldName,errorMessage);
+	/** Wrong type or unknown enum value in a path variable or query parameter. */
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<Map<String, Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+		return body(HttpStatus.BAD_REQUEST, "Valeur invalide pour le paramètre '" + ex.getName() + "'");
+	}
 
-        });
+	@ExceptionHandler(MissingServletRequestParameterException.class)
+	public ResponseEntity<Map<String, Object>> handleMissingParam(MissingServletRequestParameterException ex) {
+		return body(HttpStatus.BAD_REQUEST, "Paramètre manquant : " + ex.getParameterName());
+	}
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(errors);
-    }
+	/** Enum.valueOf on user input, and similar argument checks in services. */
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException ex) {
+		return body(HttpStatus.BAD_REQUEST, ex.getMessage());
+	}
+
+	/** Unique constraints: username or email already taken. */
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<Map<String, Object>> handleConflict(DataIntegrityViolationException ex) {
+		return body(HttpStatus.CONFLICT, "Cette valeur existe déjà (nom d'utilisateur ou email)");
+	}
+
+	/** ResponseStatusException and other exceptions that already carry their status. */
+	@ExceptionHandler(ErrorResponseException.class)
+	public ResponseEntity<Map<String, Object>> handleErrorResponse(ErrorResponseException ex) {
+		return body(ex.getStatusCode(), ex.getBody().getDetail());
+	}
+
+	@ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+	public ResponseEntity<Map<String, Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+		return body(HttpStatus.METHOD_NOT_ALLOWED, ex.getMessage());
+	}
+
+	@ExceptionHandler(NoResourceFoundException.class)
+	public ResponseEntity<Map<String, Object>> handleNoResource(NoResourceFoundException ex) {
+		return body(HttpStatus.NOT_FOUND, "Ressource introuvable");
+	}
+
+	/** Anything unexpected: log it, but don't leak internals to the client. */
+	@ExceptionHandler(Exception.class)
+	public ResponseEntity<Map<String, Object>> handleUnexpected(Exception ex) {
+		log.error("Unhandled exception", ex);
+		return body(HttpStatus.INTERNAL_SERVER_ERROR, "Erreur interne du serveur");
+	}
 }

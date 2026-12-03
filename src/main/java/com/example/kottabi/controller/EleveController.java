@@ -55,6 +55,19 @@ public class EleveController {
 		return eleveService.countEleve();
 	}
 
+	@GetMapping("/username/{username}")
+	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT','ELEVE')")
+	public EleveResponseDTO consulterEleveByUsername(
+		@PathVariable String username,
+		@AuthenticationPrincipal UserDetails currentUser
+	) {
+		boolean isEleve = currentUser.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ELEVE"));
+		if (isEleve && !currentUser.getUsername().equals(username)) {
+			throw new AccessDeniedException("Vous ne pouvez consulter que vos propres données.");
+		}
+		return eleveService.consulterEleveByUsername(username);
+	}
+
 	@GetMapping("{id}")
 	@PreAuthorize("hasRole('ADMIN')")
 	public EleveResponseDTO findEleveById(@PathVariable long id) {

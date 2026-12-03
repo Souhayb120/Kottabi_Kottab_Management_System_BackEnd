@@ -1,5 +1,6 @@
 package com.example.kottabi.services.ServiceImp;
 
+import com.example.kottabi.Exceptions.ResourceNotFoundException;
 import com.example.kottabi.DTO.PresenceDTO.PresenceRequestDTO;
 import com.example.kottabi.DTO.PresenceDTO.PresenceResponseDTO;
 import com.example.kottabi.enums.Statut;
@@ -35,7 +36,7 @@ public class PresenceServiceImpl implements PresenceService {
 	@Override
 	public PresenceResponseDTO enregistrerAbsenceEleve(PresenceRequestDTO presenceRequestDTO) {
 		Eleve eleve = eleveRepo.findById(presenceRequestDTO.getEleveId())
-				.orElseThrow(() -> new RuntimeException("Eleve not found"));
+				.orElseThrow(() -> new ResourceNotFoundException("Eleve not found"));
 		Presence presence = new Presence();
 
 		presence.setDate(presenceRequestDTO.getDate());
@@ -51,7 +52,7 @@ public class PresenceServiceImpl implements PresenceService {
 	@CacheEvict(value = "presences", allEntries = true)
 	@Override
 	public void modifierAbsenceStatut(long id, String statut) {
-		Presence presence = presenceRepo.findById(id).orElseThrow(() -> new RuntimeException("Presence not found"));
+		Presence presence = presenceRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Presence not found"));
 
 		presence.setStatut(Statut.valueOf(statut));
 
@@ -61,11 +62,11 @@ public class PresenceServiceImpl implements PresenceService {
 	@CacheEvict(value = "presences", allEntries = true)
 	@Override
 	public void supprimerAbsence(long id) {
-		Presence presence = presenceRepo.findById(id).orElseThrow(() -> new RuntimeException("Presence not found"));
+		Presence presence = presenceRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Presence not found"));
 		presenceRepo.delete(presence);
 	}
 
-	@Cacheable(value = "presences", key = "#page + '-' + #size")
+	@Cacheable(value = "presences", key = "'page:' + #page + '-' + #size")
 	@Override
 	public Page<PresenceResponseDTO> consulterLesAbsences(int page, int size) {
 		Pageable pageable = PageRequest.of(page, size);
@@ -73,7 +74,7 @@ public class PresenceServiceImpl implements PresenceService {
 		return presences.map(presence -> presenceMapper.toDTO(presence));
 	}
 
-	@Cacheable(value = "presences", key = "#username + '-' + #page + '-' + #size")
+	@Cacheable(value = "presences", key = "'eleve:' + #username + '-' + #page + '-' + #size")
 	@Override
 	public Page<PresenceResponseDTO> consulterPresencesByEleve(String username, int page, int size) {
 		Pageable pageable = PageRequest.of(page, size);

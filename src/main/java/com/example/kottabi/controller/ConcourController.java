@@ -66,7 +66,7 @@ public class ConcourController {
 
 	@PutMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public ConcourResponseDTO modifierConcour(@PathVariable long id, @RequestBody ConcourRequestDTO concourRequestDTO) {
+	public ConcourResponseDTO modifierConcour(@PathVariable long id, @Valid @RequestBody ConcourRequestDTO concourRequestDTO) {
 		return concourService.editConcour(id, concourRequestDTO);
 	}
 }

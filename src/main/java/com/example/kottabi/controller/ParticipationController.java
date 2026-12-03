@@ -58,9 +58,9 @@ public class ParticipationController {
 		return participationService.findParticipationByEnseignantUserName(username,page,size);
 	}
 
-	@GetMapping("/eneignant/{username}")
+	@GetMapping("/eleve/{username}")
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT','ELEVE')")
-	public Page<ParticipationResponseDTO> findByEnseignantUsername(
+	public Page<ParticipationResponseDTO> findByEleveUsername(
 			@PathVariable String username,
 			@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "10") int size,

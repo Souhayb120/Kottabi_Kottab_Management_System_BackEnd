@@ -21,6 +21,7 @@ public class Presence {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private long id;
 	private LocalDate date;
+	@Enumerated(EnumType.STRING)
 	private Statut statut;
 
 	@ManyToOne

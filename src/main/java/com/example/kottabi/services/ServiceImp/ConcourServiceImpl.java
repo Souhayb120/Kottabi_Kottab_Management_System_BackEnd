@@ -1,5 +1,6 @@
 package com.example.kottabi.services.ServiceImp;
 
+import com.example.kottabi.Exceptions.ResourceNotFoundException;
 import com.example.kottabi.DTO.ConcourDTO.ConcourRequestDTO;
 import com.example.kottabi.DTO.ConcourDTO.ConcourResponseDTO;
 import com.example.kottabi.enums.NiveauHifz;
@@ -25,7 +26,7 @@ public class ConcourServiceImpl implements ConcourService {
 		this.concourRepo = concourRepo;
 	}
 
-	@CacheEvict(value = "concours", allEntries = true)
+	@CacheEvict(cacheNames = {"concours", "participations"}, allEntries = true)
 	@Override
 	public ConcourResponseDTO ajouterConcour(ConcourRequestDTO concour) {
 		Concour concourEntity = concourMapper.toEntity(concour);
@@ -34,10 +35,10 @@ public class ConcourServiceImpl implements ConcourService {
 		return concourResponseDTO;
 	}
 
-	@CacheEvict(value = "concours", allEntries = true)
+	@CacheEvict(cacheNames = {"concours", "participations"}, allEntries = true)
 	@Override
 	public ConcourResponseDTO editConcour(long id, ConcourRequestDTO dto) {
-		Concour concour = concourRepo.findById(id).orElseThrow(() -> new RuntimeException("Concour not found"));
+		Concour concour = concourRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Concour not found"));
 
 		concour.setNom(dto.getNom());
 		concour.setDescription(dto.getDescription());
@@ -50,23 +51,23 @@ public class ConcourServiceImpl implements ConcourService {
 		return concourResponseDTO;
 	}
 
-	@CacheEvict(value = "concours", allEntries = true)
+	@CacheEvict(cacheNames = {"concours", "participations"}, allEntries = true)
 	@Override
 	public void supprimerConcour(long id) {
-		Concour concour = concourRepo.findById(id).orElseThrow(() -> new RuntimeException("Concour not found"));
+		Concour concour = concourRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Concour not found"));
 
 		concourRepo.delete(concour);
 	}
 
-	@Cacheable(value = "concours", key = "#id")
+	@Cacheable(value = "concours", key = "'id:' + #id")
 	@Override
 	public ConcourResponseDTO consulterConcourById(long id) {
-		Concour concour = concourRepo.findById(id).orElseThrow(() -> new RuntimeException("Concour not found"));
+		Concour concour = concourRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Concour not found"));
 		ConcourResponseDTO concourResponseDTO = concourMapper.toDTO(concour);
 		return concourResponseDTO;
 	}
 
-	@Cacheable(value = "concours", key = "#page + '-' + #size")
+	@Cacheable(value = "concours", key = "'page:' + #page + '-' + #size")
 	@Override
 	public Page<ConcourResponseDTO> consulterConcours(int page, int size) {
 		Pageable pageable = PageRequest.of(page, size);

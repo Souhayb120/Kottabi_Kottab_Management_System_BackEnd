@@ -55,7 +55,7 @@ public class EleveServiceImpl implements EleveService {
 		this.passwordEncoder = passwordEncoder;
 	}
 
-	@CacheEvict(value = "eleves", allEntries = true)
+	@CacheEvict(cacheNames = {"eleves", "presences", "progressions", "participations", "concours"}, allEntries = true)
 	@Override
 	public EleveResponseDTO ajouterEleve(EleveRequestDTO dto) {
 		Eleve eleve = eleveMapper.toEntity(dto);
@@ -67,7 +67,7 @@ public class EleveServiceImpl implements EleveService {
 		return eleveResponseDTO;
 	}
 
-	@CacheEvict(value = "eleves", allEntries = true)
+	@CacheEvict(cacheNames = {"eleves", "presences", "progressions", "participations", "concours"}, allEntries = true)
 	@Override
 	public EleveResponseDTO editEleve(long id, EleveRequestDTO eleve) {
 		Eleve eleve1 = eleveRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Élève introuvable"));
@@ -81,10 +81,10 @@ public class EleveServiceImpl implements EleveService {
 		return eleveMapper.toDTO(eleveRepo.save(eleve1));
 	}
 
-	@CacheEvict(value = "eleves", allEntries = true)
+	@CacheEvict(cacheNames = {"eleves", "presences", "progressions", "participations", "concours"}, allEntries = true)
 	@Override
 	public void supprimerEleve(long id) {
-		Eleve eleve = eleveRepo.findById(id).orElseThrow(() -> new RuntimeException("eleve not found !!"));
+		Eleve eleve = eleveRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("eleve not found !!"));
 		if (eleve != null) {
 			eleveRepo.delete(eleve);
 		} else {
@@ -92,26 +92,26 @@ public class EleveServiceImpl implements EleveService {
 		}
 	}
 
-	@Cacheable(value = "eleves", key = "#id")
+	@Cacheable(value = "eleves", key = "'id:' + #id")
 	@Override
 	public EleveResponseDTO consulterEleveById(long id) {
-		Eleve eleve = eleveRepo.findById(id).orElseThrow(() -> new RuntimeException("eleve not found !!"));
+		Eleve eleve = eleveRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("eleve not found !!"));
 		EleveResponseDTO eleveResponseDTO = eleveMapper.toDTO(eleve);
 
 		return eleveResponseDTO;
 	}
 
-	@Cacheable(value = "eleves", key = "#username")
+	@Cacheable(value = "eleves", key = "'username:' + #username")
 	@Override
 	public EleveResponseDTO consulterEleveByUsername(String username) {
-		Eleve eleve = eleveRepo.findByUsername(username).orElseThrow(() -> new RuntimeException("eleve not found !!"));
+		Eleve eleve = eleveRepo.findByUsername(username).orElseThrow(() -> new ResourceNotFoundException("eleve not found !!"));
 		return eleveMapper.toDTO(eleve);
 	}
 
-	@Cacheable(value = "eleves", key = "#page + '-' + #size + '-' + #direction")
+	@Cacheable(value = "eleves", key = "'page:' + #page + '-' + #size + '-' + #direction")
 	@Override
 	public Page<EleveResponseDTO> consulterEleves(int page, int size , String direction) {
-		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.valueOf(direction.toUpperCase()), "id"));
+		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.fromOptionalString(direction).orElse(Sort.Direction.ASC), "id"));
 		Page<Eleve> eleves = eleveRepo.findAll(pageable);
 		return eleves.map(eleve -> eleveMapper.toDTO(eleve));
 	}

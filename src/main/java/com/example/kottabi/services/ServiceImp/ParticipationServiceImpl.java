@@ -1,5 +1,6 @@
 package com.example.kottabi.services.ServiceImp;
 
+import com.example.kottabi.Exceptions.ResourceNotFoundException;
 import com.example.kottabi.DTO.ParticipationDTO.ParticipationRequestDTO;
 import com.example.kottabi.DTO.ParticipationDTO.ParticipationResponseDTO;
 import com.example.kottabi.mapper.ParticipationMapper;
@@ -44,21 +45,21 @@ public class ParticipationServiceImpl implements ParticipationService {
 		this.concourRepo = concourRepo;
 	}
 
-	@CacheEvict(value = "participations", allEntries = true)
+	@CacheEvict(cacheNames = {"participations", "concours"}, allEntries = true)
 	@Override
 	public ParticipationResponseDTO registerParticipation(ParticipationRequestDTO participationRequestDTO) {
 		Participation participation = participationMapper.toEntity(participationRequestDTO);
 		Eleve eleve = eleveRepo
 			.findById(participationRequestDTO.getEleveId())
-			.orElseThrow(() -> new RuntimeException("eleve not found !! "));
+			.orElseThrow(() -> new ResourceNotFoundException("eleve not found !! "));
 
 		Enseignant enseignant = enseignantRepo
 			.findById(participationRequestDTO.getEnseignantId())
-			.orElseThrow(() -> new RuntimeException("enseignant not found !! "));
+			.orElseThrow(() -> new ResourceNotFoundException("enseignant not found !! "));
 
 		Concour concour = concourRepo
 			.findById(participationRequestDTO.getConcourId())
-			.orElseThrow(() -> new RuntimeException("concour not found !! "));
+			.orElseThrow(() -> new ResourceNotFoundException("concour not found !! "));
 		participation.setEleve(eleve);
 		participation.setEnseignant(enseignant);
 		participation.setConcour(concour);
@@ -68,7 +69,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 		return participationResponseDTO;
 	}
 
-	@Cacheable(value = "participations", key = "#page + '-' + #size")
+	@Cacheable(value = "participations", key = "'page:' + #page + '-' + #size")
 	@Override
 	public Page<ParticipationResponseDTO> findAll(int page, int size) {
 		Pageable pageableParticipations = PageRequest.of(page, size);
@@ -76,7 +77,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 		return participations.map(participation -> participationMapper.toDTO(participation));
 	}
 
-	@Cacheable(value = "participations", key = "#username + '-' + #page + '-' + #size")
+	@Cacheable(value = "participations", key = "'eleve:' + #username + '-' + #page + '-' + #size")
 	@Override
 	public Page<ParticipationResponseDTO> findByEleveUsername(String username, int page, int size) {
 		Pageable pageableParticipations = PageRequest.of(page, size);
@@ -84,21 +85,21 @@ public class ParticipationServiceImpl implements ParticipationService {
 		return participations.map(participation -> participationMapper.toDTO(participation));
 	}
 
-	@CacheEvict(value = "participations", allEntries = true)
+	@CacheEvict(cacheNames = {"participations", "concours"}, allEntries = true)
 	@Override
 	public void supprimerParticipation(long id) {
 		Participation participation = participationRepo
 			.findById(id)
-			.orElseThrow(() -> new RuntimeException("participation not found !! "));
+			.orElseThrow(() -> new ResourceNotFoundException("participation not found !! "));
 		participationRepo.delete(participation);
 	}
 
-	@CacheEvict(value = "participations", allEntries = true)
+	@CacheEvict(cacheNames = {"participations", "concours"}, allEntries = true)
 	@Override
 	public ParticipationResponseDTO modifierParticipation(long id, ParticipationRequestDTO participationRequestDTO) {
 		Participation participation = participationRepo
 			.findById(id)
-			.orElseThrow(() -> new RuntimeException("participation not found !! "));
+			.orElseThrow(() -> new ResourceNotFoundException("participation not found !! "));
 
 		participation.setNote(participationRequestDTO.getNote());
 		participation.setCommentaire(participationRequestDTO.getCommentaire());
@@ -106,13 +107,13 @@ public class ParticipationServiceImpl implements ParticipationService {
 
 		Eleve eleve = eleveRepo
 			.findById(participationRequestDTO.getEleveId())
-			.orElseThrow(() -> new RuntimeException("eleve not found !! "));
+			.orElseThrow(() -> new ResourceNotFoundException("eleve not found !! "));
 		Enseignant enseignant = enseignantRepo
 			.findById(participationRequestDTO.getEnseignantId())
-			.orElseThrow(() -> new RuntimeException("enseignant not found !! "));
+			.orElseThrow(() -> new ResourceNotFoundException("enseignant not found !! "));
 		Concour concour = concourRepo
 			.findById(participationRequestDTO.getConcourId())
-			.orElseThrow(() -> new RuntimeException("concour not found !! "));
+			.orElseThrow(() -> new ResourceNotFoundException("concour not found !! "));
 
 		participation.setEleve(eleve);
 		participation.setEnseignant(enseignant);
