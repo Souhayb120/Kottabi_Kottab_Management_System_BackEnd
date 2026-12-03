@@ -50,4 +50,5 @@ Required env (read from `.env`, which is gitignored): `SPRING_DATABASE_URL`, `SP
 
 - Only `/api/auth/login` (and Swagger) is public. `/api/auth/register` is ADMIN-only; `changePassword` acts on the token's user, never a username from the body.
 - Generated report PDFs contain student data: they go to `kottabi.reports.dir`, which is gitignored. Never write them under `src/`.
+- Redis is optional at runtime: `config/CacheConfig` turns cache errors into misses (logged as `Cache … failed`), and the Redis timeouts are 500 ms. Entries that missed an eviction during an outage expire after `CACHE_TTL`.
 - Flyway owns the schema (`ddl-auto=none`): an entity change without a matching migration fails at runtime. Enums are stored as strings (`@Enumerated(EnumType.STRING)`, VARCHAR columns since V3).
