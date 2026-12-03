@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 @Service
 public interface EleveService {
     EleveResponseDTO ajouterEleve(EleveRequestDTO eleve);
-    Eleve editEleve(long id , EleveRequestDTO eleve);
+    EleveResponseDTO editEleve(long id , EleveRequestDTO eleve);
     void supprimerEleve(long id);
     EleveResponseDTO consulterEleveById(long id);
     EleveResponseDTO consulterEleveByUsername(String username);

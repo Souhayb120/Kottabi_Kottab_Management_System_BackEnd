@@ -51,10 +51,14 @@ public class AuthService {
 				eleve.setNom(request.getNom());
 				eleve.setDateNaissance(request.getDateNaissance());
 				eleve.setTel(request.getTel());
+				eleve.setEmail(request.getEmail());
 				userRepository.save(eleve);
 			}
 			case "ADMIN" -> {
 				admin.setUsername(request.getUsername());
+				admin.setNom(request.getNom());
+				admin.setPrenom(request.getPrenom());
+				admin.setEmail(request.getEmail());
 				admin.setTel(request.getTel());
 				admin.setPassword(passwordEncoder.encode(request.getPassword()));
 				admin.setRole(Role.ADMIN);
@@ -63,7 +67,8 @@ public class AuthService {
 			case "ENSEIGNANT" -> {
 				enseignant.setUsername(request.getUsername());
 				enseignant.setNom(request.getNom());
-				eleve.setPrenom(request.getPrenom());
+				enseignant.setPrenom(request.getPrenom());
+				enseignant.setEmail(request.getEmail());
 				enseignant.setTel(request.getTel());
 				enseignant.setPassword(passwordEncoder.encode(request.getPassword()));
 				enseignant.setRole(Role.ENSEIGNANT);

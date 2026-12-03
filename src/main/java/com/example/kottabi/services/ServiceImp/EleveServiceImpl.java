@@ -69,16 +69,16 @@ public class EleveServiceImpl implements EleveService {
 
 	@CacheEvict(value = "eleves", allEntries = true)
 	@Override
-	public Eleve editEleve(long id, EleveRequestDTO eleve) {
-		Eleve eleve1 = eleveRepo.findById(id).orElseThrow(() -> new RuntimeException("eleve not found !!"));
+	public EleveResponseDTO editEleve(long id, EleveRequestDTO eleve) {
+		Eleve eleve1 = eleveRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Élève introuvable"));
 		eleve1.setUsername(eleve.getUsername());
 		eleve1.setTel(eleve.getTel());
 		eleve1.setDateNaissance(eleve.getDateNaissance());
 		eleve1.setPrenom(eleve.getPrenom());
 		eleve1.setNom(eleve.getNom());
 		eleve1.setEmail(eleve.getEmail());
-		eleve1.setPassword(eleve.getPassword());
-		return eleveRepo.save(eleve1);
+		// Password is not editable here (it was being overwritten with null).
+		return eleveMapper.toDTO(eleveRepo.save(eleve1));
 	}
 
 	@CacheEvict(value = "eleves", allEntries = true)

@@ -8,7 +8,7 @@ import org.springframework.data.domain.Page;
 public interface EnseignantService {
 
     EnseignantResponseDTO ajouterEnseignant(EnseignantRequestDTO enseignantRequestDTO);
-    Enseignant editEnseignant(long id , EnseignantRequestDTO enseignantRequestDTO);
+    EnseignantResponseDTO editEnseignant(long id , EnseignantRequestDTO enseignantRequestDTO);
     void supprimerEnseignant(long id);
     long countEnseignant();
     EnseignantResponseDTO consulterEnseignantById(long id);

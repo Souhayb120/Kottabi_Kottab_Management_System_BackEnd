@@ -1,5 +1,7 @@
 package com.example.kottabi.DTO.UserDTO;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -7,9 +9,10 @@ import lombok.Setter;
 @Setter
 public class ChangePasswordRequest {
 
-    private String userName;
-    private String oldPassword;
-    private String newPassword;
+	@NotBlank(message = "Old password is required")
+	private String oldPassword;
 
-
+	@NotBlank(message = "New password is required")
+	@Size(min = 8, message = "Password must contain at least 8 characters")
+	private String newPassword;
 }

@@ -51,7 +51,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 
 	@CacheEvict(value = "enseignants", allEntries = true)
 	@Override
-	public Enseignant editEnseignant(long id, EnseignantRequestDTO enseignantRequestDTO) {
+	public EnseignantResponseDTO editEnseignant(long id, EnseignantRequestDTO enseignantRequestDTO) {
 		Enseignant enseignant = enseignantRepo
 			.findById(id)
 			.orElseThrow(() -> new ResourceNotFoundException("Enseignant not found !!"));
@@ -68,7 +68,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		enseignant.setSpecialite(enseignantRequestDTO.getSpecialite());
 
 		enseignant.setDescription(enseignantRequestDTO.getDescription());
-		return enseignantRepo.save(enseignant);
+		return enseignantMapper.toDTO(enseignantRepo.save(enseignant));
 	}
 
 	@CacheEvict(value = "enseignant" , key = "#id")

@@ -1,11 +1,14 @@
 package com.example.kottabi.services.ServiceImp;
 
 import com.example.kottabi.DTO.UserDTO.ChangePasswordRequest;
+import com.example.kottabi.Exceptions.ResourceNotFoundException;
 import com.example.kottabi.models.UserEntity;
 import com.example.kottabi.repositories.UserRepository;
 import com.example.kottabi.services.UserPasswordService;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class UserPasswordServiceImpl implements UserPasswordService {
@@ -19,17 +22,15 @@ public class UserPasswordServiceImpl implements UserPasswordService {
 	}
 
 	@Override
-	public void changerLeMotDePasse(ChangePasswordRequest passwordRequest) {
+	public void changerLeMotDePasse(String username, ChangePasswordRequest passwordRequest) {
 		UserEntity user = userRepository
-			.findByUsername(passwordRequest.getUserName())
-			.orElseThrow(() -> new RuntimeException("user not found !!"));
-		boolean isMatch = passwordEncoder.matches(passwordRequest.getOldPassword(), user.getPassword());
+			.findByUsername(username)
+			.orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-		if (isMatch) {
-			user.setPassword(passwordEncoder.encode(passwordRequest.getNewPassword()));
-			userRepository.save(user);
-		} else {
-			throw new RuntimeException("Ancien mot de passe incorrect");
+		if (!passwordEncoder.matches(passwordRequest.getOldPassword(), user.getPassword())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ancien mot de passe incorrect");
 		}
+		user.setPassword(passwordEncoder.encode(passwordRequest.getNewPassword()));
+		userRepository.save(user);
 	}
 }

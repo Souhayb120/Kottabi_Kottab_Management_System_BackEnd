@@ -21,6 +21,15 @@ public class ProgressionController {
 		this.progressionService = progressionService;
 	}
 
+	private void verifierAccesEleve(UserDetails currentUser, String username) {
+		boolean isEleve = currentUser.getAuthorities()
+			.stream()
+			.anyMatch(a -> a.getAuthority().equals("ROLE_ELEVE"));
+		if (isEleve && !currentUser.getUsername().equals(username)) {
+			throw new AccessDeniedException("Vous ne pouvez consulter que vos propres données.");
+		}
+	}
+
 
 	@PostMapping
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
@@ -42,8 +51,10 @@ public class ProgressionController {
 	public Page<ProgressionResponseDTO> consulterProgressionsByEleve(
 		@RequestParam(defaultValue = "0") int page,
 		@RequestParam(defaultValue = "10") int size,
-		@PathVariable String username
+		@PathVariable String username,
+		@AuthenticationPrincipal UserDetails currentUser
 	) {
+		verifierAccesEleve(currentUser, username);
 		return progressionService.consulterProgressionByEleveUserName(username,page,size);
 	}
 

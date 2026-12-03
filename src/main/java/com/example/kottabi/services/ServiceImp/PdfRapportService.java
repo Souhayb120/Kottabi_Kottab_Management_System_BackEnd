@@ -9,6 +9,8 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.util.Matrix;
+import com.example.kottabi.Exceptions.ResourceNotFoundException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -20,6 +22,17 @@ import java.util.List;
 
 @Service
 public class PdfRapportService {
+
+    /** Where generated PDFs go: kottabi.reports.dir (REPORTS_DIR), outside the source tree. */
+    private final File reportsDir;
+
+    public PdfRapportService(@Value("${kottabi.reports.dir:./data/reports}") String reportsDir) {
+        this.reportsDir = new File(reportsDir);
+    }
+
+    private File rapportFile(long studentId) {
+        return new File(reportsDir, "rapport-" + studentId + ".pdf");
+    }
 
     private static final float MARGIN_LEFT   = 55f;
     private static final float MARGIN_RIGHT  = 50f;
@@ -63,12 +76,10 @@ public class PdfRapportService {
 
     public void generatePdf(String rapport, long studentId, String title) {
 
-        String folderPath = "src/main/resources/reports";
-        File folder = new File(folderPath);
-        if (!folder.exists()) {
-            folder.mkdirs();
+        if (!reportsDir.exists() && !reportsDir.mkdirs()) {
+            throw new IllegalStateException("Cannot create reports directory " + reportsDir.getAbsolutePath());
         }
-        String filePath = folderPath + "/rapport-" + studentId + ".pdf";
+        File filePath = rapportFile(studentId);
 
         try (PDDocument document = new PDDocument()) {
 
@@ -100,9 +111,9 @@ public class PdfRapportService {
     }
 
     public File getRapportFile(long studentId) {
-        File file = new File("src/main/resources/reports/rapport-" + studentId + ".pdf");
+        File file = rapportFile(studentId);
         if (!file.exists()) {
-            throw new RuntimeException("Rapport not found for student " + studentId);
+            throw new ResourceNotFoundException("Rapport not found for student " + studentId);
         }
         return file;
     }

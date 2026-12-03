@@ -2,7 +2,6 @@ package com.example.kottabi.controller;
 
 import com.example.kottabi.DTO.EnseignantDTO.EnseignantRequestDTO;
 import com.example.kottabi.DTO.EnseignantDTO.EnseignantResponseDTO;
-import com.example.kottabi.models.Enseignant;
 import com.example.kottabi.services.EnseignantService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -86,9 +85,9 @@ public class EnseignantController {
 
 	@PutMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public Enseignant modifierEnseignant(
+	public EnseignantResponseDTO modifierEnseignant(
 		@PathVariable long id,
-		@RequestBody EnseignantRequestDTO enseignantRequestDTO
+		@Valid @RequestBody EnseignantRequestDTO enseignantRequestDTO
 	) {
 		return enseignantService.editEnseignant(id, enseignantRequestDTO);
 	}

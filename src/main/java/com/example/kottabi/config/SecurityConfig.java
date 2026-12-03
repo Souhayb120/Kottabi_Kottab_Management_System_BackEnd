@@ -38,8 +38,8 @@ public class SecurityConfig {
 				.csrf(AbstractHttpConfigurer::disable)// NOSONAR - CSRF protection is disabled because the application uses stateless JWT authentication. The JWT is sent in the Authorization header and authentication does not use session cookies.
 				.authorizeHttpRequests(auth ->
 						auth
-								.requestMatchers("/api/eleve/me").authenticated()
-								.requestMatchers("/api/auth/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/localhost:9000").permitAll()
+								// Only login is public. Register and changePassword need a valid token.
+								.requestMatchers("/api/auth/login", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
 								.anyRequest().authenticated()
 				)
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

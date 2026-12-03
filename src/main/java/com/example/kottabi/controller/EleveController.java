@@ -3,7 +3,6 @@ package com.example.kottabi.controller;
 import com.example.kottabi.DTO.AI_DTO.AiRapportRequestDTO;
 import com.example.kottabi.DTO.EleveDTO.EleveRequestDTO;
 import com.example.kottabi.DTO.EleveDTO.EleveResponseDTO;
-import com.example.kottabi.models.Eleve;
 import com.example.kottabi.services.EleveService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,7 +69,7 @@ public class EleveController {
 
 	@PutMapping("/{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public Eleve modifierEleve(@PathVariable long id, @RequestBody EleveRequestDTO eleveRequestDTO) {
+	public EleveResponseDTO modifierEleve(@PathVariable long id, @Valid @RequestBody EleveRequestDTO eleveRequestDTO) {
 		return eleveService.editEleve(id, eleveRequestDTO);
 	}
 }
