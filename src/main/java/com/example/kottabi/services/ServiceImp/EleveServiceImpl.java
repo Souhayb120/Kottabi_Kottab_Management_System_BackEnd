@@ -6,12 +6,10 @@ import com.example.kottabi.DTO.EleveDTO.EleveResponseDTO;
 import com.example.kottabi.Exceptions.ResourceNotFoundException;
 import com.example.kottabi.config.PasswordGeneratorService;
 import com.example.kottabi.mapper.EleveMapper;
-import com.example.kottabi.mapper.ParticipationMapper;
-import com.example.kottabi.mapper.PresenceMapper;
-import com.example.kottabi.mapper.ProgressionMapper;
 import com.example.kottabi.models.Eleve;
 import com.example.kottabi.repositories.EleveRepo;
 import com.example.kottabi.services.EleveService;
+import com.example.kottabi.services.RapportService;
 
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -21,38 +19,31 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class EleveServiceImpl implements EleveService {
 
-	private final ProgressionMapper progressionMapper;
-	private final ParticipationMapper participationMapper;
-	private final PresenceMapper presenceMapper;
 	private final EleveRepo eleveRepo;
 	private final EleveMapper eleveMapper;
 	private final PasswordGeneratorService passwordGeneratorService;
 	private final EmailService emailService;
 	private final PasswordEncoder passwordEncoder;
+	private final RapportService rapportService;
 
 	public EleveServiceImpl(
-		ProgressionMapper progressionMapper,
-		ParticipationMapper participationMapper,
-		PresenceMapper presenceMapper,
 		EleveRepo eleveRepo,
 		EleveMapper eleveMapper,
 		PasswordGeneratorService passwordGeneratorService,
 		EmailService emailService,
-		PasswordEncoder passwordEncoder
+		PasswordEncoder passwordEncoder,
+		RapportService rapportService
 	) {
-		this.progressionMapper = progressionMapper;
-		this.participationMapper = participationMapper;
-		this.presenceMapper = presenceMapper;
 		this.eleveRepo = eleveRepo;
 		this.eleveMapper = eleveMapper;
 		this.passwordGeneratorService = passwordGeneratorService;
 		this.emailService = emailService;
 		this.passwordEncoder = passwordEncoder;
+		this.rapportService = rapportService;
 	}
 
 	@CacheEvict(cacheNames = {"eleves", "presences", "progressions", "participations", "concours"}, allEntries = true)
@@ -85,11 +76,7 @@ public class EleveServiceImpl implements EleveService {
 	@Override
 	public void supprimerEleve(long id) {
 		Eleve eleve = eleveRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("eleve not found !!"));
-		if (eleve != null) {
-			eleveRepo.delete(eleve);
-		} else {
-			System.out.println("Eleve Not Found !!");
-		}
+		eleveRepo.delete(eleve);
 	}
 
 	@Cacheable(value = "eleves", key = "'id:' + #id")
@@ -117,33 +104,7 @@ public class EleveServiceImpl implements EleveService {
 	}
 
 	@Override
-	public long countEleve() {
-		return eleveRepo.count();
-	}
-
-	@Override
-	@Transactional(readOnly = true)
 	public AiRapportRequestDTO me(String username) {
-		Eleve eleve = eleveRepo.findByUsername(username)
-				.orElseThrow(() -> new ResourceNotFoundException("Élève introuvable"));
-
-		AiRapportRequestDTO profile = new AiRapportRequestDTO();
-		profile.setNom(eleve.getNom());
-		profile.setPrenom(eleve.getPrenom());
-		profile.setDateNaissance(eleve.getDateNaissance());
-
-		profile.setPresences(eleve.getPresenceList().stream()
-				.map(presenceMapper::toPresenceAi)
-				.toList());
-
-		profile.setParticipations(eleve.getParticipationList().stream()
-				.map(participationMapper::toParticipationAi)
-				.toList());
-
-		profile.setProgressions(eleve.getProgressionList().stream()
-				.map(progressionMapper::toProgressAi)
-				.toList());
-
-		return profile;
+		return rapportService.donneesEleve(username);
 	}
 }

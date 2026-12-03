@@ -26,8 +26,6 @@ public interface PresenceRepo extends JpaRepository<Presence, Long> {
     @EntityGraph(attributePaths = "eleve")
     Page<Presence> findByStatut(Statut statut, Pageable pageable);
 
-    long countByStatut(Statut statut);
-
     /** Rows of [Statut, Long]. */
     @Query("select p.statut, count(p) from Presence p group by p.statut")
     List<Object[]> countGroupByStatut();

@@ -46,10 +46,6 @@ public class ProgressionServiceImpl implements ProgressionService {
 		return progressionResponseDTOS;
 	}
 
-	@Override
-	public long countPrograssion() {
-		return progressionRepo.count();
-	}
 
 	@CacheEvict(value = "progressions", allEntries = true)
 	@Override
@@ -128,7 +124,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 	}
 
 	@Override
-	public Page<ProgressionResponseDTO> consulterProgressionByEnseaignantUserName(String username, int page, int size) {
+	public Page<ProgressionResponseDTO> consulterProgressionByEnseignantUserName(String username, int page, int size) {
 		Pageable pageable = PageRequest.of(page, size);
 		Page<Progression> progressions = progressionRepo.findProgressionsByEnseignant_Username(username, pageable);
 		return progressions.map(progression -> progressionMapper.toDTO(progression));

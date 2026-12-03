@@ -78,18 +78,13 @@ public class PresenceController {
 		return presenceService.compterParStatut();
 	}
 
-	@GetMapping("countPresence/{statut}")
-	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
-	public long countPresence(@PathVariable String statut) {
-		return presenceService.countByStatut(statut);
-	}
 
 
 
 
     @GetMapping("/Recent6Presence")
     @PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
-    public Page<PresenceResponseDTO> cosulterRecentPresence(
+    public Page<PresenceResponseDTO> consulterPresencesDuJour(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {

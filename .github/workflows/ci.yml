@@ -21,7 +21,9 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      - name: Build with Maven
-        run: mvn -B clean package -DskipTests
+      # verify = compile + unit tests + package; a failing test fails the build
+      - name: Build and test with Maven
+        run: mvn -B clean verify
+
       - name: Build Docker image
         run: docker build -t kottabi:latest .

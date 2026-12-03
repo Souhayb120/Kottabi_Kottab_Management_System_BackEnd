@@ -2,7 +2,6 @@ package com.example.kottabi.controller;
 
 import com.example.kottabi.DTO.ConcourDTO.ConcourRequestDTO;
 import com.example.kottabi.DTO.ConcourDTO.ConcourResponseDTO;
-import com.example.kottabi.DTO.ParticipationDTO.ParticipationResponseDTO;
 import com.example.kottabi.services.ConcourService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -25,11 +24,6 @@ public class ConcourController {
 		return concourService.ajouterConcour(concour);
 	}
 
-	@GetMapping("/countConcours")
-	@PreAuthorize("hasAnyRole('ADMIN')")
-	public long countConcours(){
-		return concourService.countConcours();
-	}
 
 	@GetMapping
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")

@@ -66,7 +66,7 @@ public class ProgressionController {
 			@RequestParam(defaultValue = "10") int size,
 			@PathVariable String username
 	) {
-		return progressionService.consulterProgressionByEnseaignantUserName(username,page,size);
+		return progressionService.consulterProgressionByEnseignantUserName(username,page,size);
 	}
 
 	@PutMapping("/{id}")
@@ -78,11 +78,6 @@ public class ProgressionController {
 		return progressionService.modifierProgressionById(id, progressionRequestDTO);
 	}
 
-	@GetMapping("/count")
-	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
-	public long countProgression(){
-	return progressionService.countPrograssion();
-	}
 
 	@GetMapping("/recentProgressions")
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")

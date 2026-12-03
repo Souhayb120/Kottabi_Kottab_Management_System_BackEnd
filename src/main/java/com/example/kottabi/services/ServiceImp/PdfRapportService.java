@@ -11,6 +11,7 @@ import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.util.Matrix;
 import com.example.kottabi.Exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.io.File;
@@ -20,6 +21,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+@Slf4j
 @Service
 public class PdfRapportService {
 
@@ -103,7 +105,7 @@ public class PdfRapportService {
             }
 
             document.save(filePath);
-            System.out.println("PDF created: " + filePath);
+            log.info("PDF created: {}", filePath);
 
         } catch (IOException e) {
             throw new RuntimeException("Error creating PDF", e);

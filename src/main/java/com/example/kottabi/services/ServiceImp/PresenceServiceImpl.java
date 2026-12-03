@@ -105,11 +105,6 @@ public class PresenceServiceImpl implements PresenceService {
 		return counts;
 	}
 
-	@Override
-	public long countByStatut(String statut) {
-		return presenceRepo.countByStatut(Statut.valueOf(statut));
-	}
-
 
 
 

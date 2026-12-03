@@ -81,10 +81,6 @@ public class EnseignantServiceImpl implements EnseignantService {
 		enseignantRepo.delete(enseignant);
 	}
 
-	@Override
-	public long countEnseignant() {
-		return enseignantRepo.count();
-	}
 
 	@Cacheable(value = "enseignants", key = "'id:' + #id")
 	@Override

@@ -5,7 +5,6 @@ import com.example.kottabi.DTO.EleveDTO.EleveRequestDTO;
 import com.example.kottabi.DTO.EleveDTO.EleveResponseDTO;
 import com.example.kottabi.services.EleveService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -28,7 +27,7 @@ public class EleveController {
 
     @GetMapping("/me")
 	@PreAuthorize("hasRole('ELEVE')")
-	public AiRapportRequestDTO getMyProfile(Authentication authentication) {
+	public AiRapportRequestDTO consulterMonProfil(Authentication authentication) {
 		return eleveService.me(authentication.getName());
 	}
 
@@ -49,11 +48,6 @@ public class EleveController {
 		return eleveService.ajouterEleve(eleve);
 	}
 
-	@GetMapping("/countEleves")
-	@PreAuthorize("hasAnyRole('ADMIN')")
-	public long findEleveByUsername() {
-		return eleveService.countEleve();
-	}
 
 	@GetMapping("/username/{username}")
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT','ELEVE')")
@@ -76,7 +70,7 @@ public class EleveController {
 
 	@DeleteMapping("{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public void SupprimerEleve(@PathVariable long id) {
+	public void supprimerEleve(@PathVariable long id) {
 		eleveService.supprimerEleve(id);
 	}
 

@@ -45,11 +45,6 @@ public class EnseignantController {
 		return enseignantService.ajouterEnseignant(enseignantRequestDTO);
 	}
 
-	@GetMapping("/countEnseignants")
-	@PreAuthorize("hasAnyRole('ADMIN')")
-	public long countEnseignants(){
-		return enseignantService.countEnseignant();
-	}
 
 	@GetMapping("/username/{username}")
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
@@ -79,7 +74,7 @@ public class EnseignantController {
 
 	@DeleteMapping("{id}")
 	@PreAuthorize("hasRole('ADMIN')")
-	public void SupprimerEnseignant(@PathVariable long id) {
+	public void supprimerEnseignant(@PathVariable long id) {
 		enseignantService.supprimerEnseignant(id);
 	}
 

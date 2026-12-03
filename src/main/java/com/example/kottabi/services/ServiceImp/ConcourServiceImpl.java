@@ -75,10 +75,6 @@ public class ConcourServiceImpl implements ConcourService {
 		return  concours.map(concour -> concourMapper.toDTO(concour));
 	}
 
-	@Override
-	public long countConcours() {
-		return concourRepo.count();
-	}
 
 	@Override
 	public Page<ConcourResponseDTO> getConcourByType(int page ,int size , String concourType) {
