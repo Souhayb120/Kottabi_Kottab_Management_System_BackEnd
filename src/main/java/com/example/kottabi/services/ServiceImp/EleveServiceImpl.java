@@ -52,6 +52,7 @@ public class EleveServiceImpl implements EleveService {
 		Eleve eleve = eleveMapper.toEntity(dto);
 		String password = passwordGeneratorService.generatePassword();
 		eleve.setPassword(passwordEncoder.encode(password));
+		eleve.setMustChangePassword(true);
 		Eleve saved = eleveRepo.save(eleve);
 		// Email only once the account exists (a duplicate username used to get an email anyway).
 		emailService.sendPassword(saved.getEmail(), password);

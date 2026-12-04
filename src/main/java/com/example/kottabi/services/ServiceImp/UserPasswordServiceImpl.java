@@ -30,7 +30,11 @@ public class UserPasswordServiceImpl implements UserPasswordService {
 		if (!passwordEncoder.matches(passwordRequest.getOldPassword(), user.getPassword())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ancien mot de passe incorrect");
 		}
+		if (passwordRequest.getNewPassword().equals(passwordRequest.getOldPassword())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le nouveau mot de passe doit être différent de l'ancien");
+		}
 		user.setPassword(passwordEncoder.encode(passwordRequest.getNewPassword()));
+		user.setMustChangePassword(false);
 		userRepository.save(user);
 	}
 }

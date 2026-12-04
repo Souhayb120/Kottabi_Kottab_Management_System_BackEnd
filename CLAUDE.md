@@ -49,6 +49,7 @@ Required env (read from `.env`, which is gitignored): `SPRING_DATABASE_URL`, `SP
 
 ## Gotchas
 
+- Login is throttled per username (`config/LoginAttemptService`, in memory): 5 failures in 15 min lock it for 15 min, answered 429 with `Retry-After`. Accounts an admin creates have `mustChangePassword` (V6): login returns it, and `PasswordChangeRequiredFilter` answers 403 `code: PASSWORD_CHANGE_REQUIRED` to everything but `PATCH /api/auth/changePassword`, which clears it.
 - Only `/api/auth/login` (and Swagger) is public. `/api/auth/register` is ADMIN-only; `changePassword` acts on the token's user, never a username from the body. A missing, invalid or expired token gets 401 from `config/JsonAuthenticationEntryPoint` (the frontend redirects 401 to /login); a valid token without the role gets 403.
 - Generated report PDFs contain student data: they go to `kottabi.reports.dir`, which is gitignored. Never write them under `src/`.
 - Redis keys look like `kottabi:<build time>:eleves::page:0-10-ASC` (`config/RedisCacheConfig`; the build time comes from build-info, `dev` without it), so a new build never reads entries serialized by an old one. `stats` is never evicted, it expires after 1 min. `allEntries` evictions use SCAN.

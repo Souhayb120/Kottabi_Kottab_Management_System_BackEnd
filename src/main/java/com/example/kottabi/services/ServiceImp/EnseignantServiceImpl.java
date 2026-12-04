@@ -43,6 +43,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		Enseignant enseignant = enseignantMapper.toEntity(dto);
 		String password = passwordGeneratorService.generatePassword();
 		enseignant.setPassword(passwordEncoder.encode(password));
+		enseignant.setMustChangePassword(true);
 		Enseignant saved = enseignantRepo.save(enseignant);
 		// Email only once the account exists.
 		emailService.sendPassword(saved.getEmail(), password);

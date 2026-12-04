@@ -11,4 +11,6 @@ import lombok.Setter;
 @AllArgsConstructor
 public class AuthResponse {
     private String token;
+    /** True until the user replaces the generated password: the frontend sends them to /change-password. */
+    private boolean mustChangePassword;
 }

@@ -2,6 +2,7 @@ package com.example.kottabi.Exceptions;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -55,6 +56,15 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler(AuthenticationException.class)
 	public ResponseEntity<Map<String, Object>> handleAuthentication(AuthenticationException ex) {
 		return body(HttpStatus.UNAUTHORIZED, "Nom d'utilisateur ou mot de passe incorrect");
+	}
+
+	/** Account temporarily locked after too many failed logins (LoginAttemptService). */
+	@ExceptionHandler(TooManyLoginAttemptsException.class)
+	public ResponseEntity<Map<String, Object>> handleTooManyLoginAttempts(TooManyLoginAttemptsException ex) {
+		ResponseEntity<Map<String, Object>> response = body(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+		return ResponseEntity.status(response.getStatusCode())
+			.header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfter().toSeconds()))
+			.body(response.getBody());
 	}
 
 	/** @PreAuthorize refusals and verifierAccesEleve: keep them 403 (the catch-all below would make them 500). */

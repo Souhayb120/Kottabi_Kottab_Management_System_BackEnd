@@ -33,6 +33,9 @@ public class UserEntity implements UserDetails {
 	private String email;
 	private String tel;
 	private String password;
+	/** Set when an admin creates the account (generated password); cleared by changePassword. */
+	@Column(name = "must_change_password", nullable = false)
+	private boolean mustChangePassword;
 	@Enumerated(value = EnumType.STRING)
 	private Role role;
 

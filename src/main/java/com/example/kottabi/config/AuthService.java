@@ -7,9 +7,11 @@ import com.example.kottabi.enums.Role;
 import com.example.kottabi.models.Admin;
 import com.example.kottabi.models.Eleve;
 import com.example.kottabi.models.Enseignant;
+import com.example.kottabi.models.UserEntity;
 import com.example.kottabi.repositories.UserRepository;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,12 +31,15 @@ public class AuthService {
 
 	private final PasswordEncoder passwordEncoder;
 
-    public AuthService(AuthenticationManager authenticationManager, JwtUtil jwtUtil, UserService userDetailsService, UserRepository userRepository, PasswordEncoder passwordEncoder) {
+	private final LoginAttemptService loginAttemptService;
+
+    public AuthService(AuthenticationManager authenticationManager, JwtUtil jwtUtil, UserService userDetailsService, UserRepository userRepository, PasswordEncoder passwordEncoder, LoginAttemptService loginAttemptService) {
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.loginAttemptService = loginAttemptService;
     }
 
     public void register(UserAuthRequest request) {
@@ -46,6 +51,7 @@ public class AuthService {
 				eleve.setUsername(request.getUsername());
 				eleve.setRole(Role.ELEVE);
 				eleve.setPassword(passwordEncoder.encode(request.getPassword()));
+				eleve.setMustChangePassword(true);
 				eleve.setPrenom(request.getPrenom());
 				eleve.setNom(request.getNom());
 				eleve.setDateNaissance(request.getDateNaissance());
@@ -60,6 +66,7 @@ public class AuthService {
 				admin.setEmail(request.getEmail());
 				admin.setTel(request.getTel());
 				admin.setPassword(passwordEncoder.encode(request.getPassword()));
+				admin.setMustChangePassword(true);
 				admin.setRole(Role.ADMIN);
 				userRepository.save(admin);
 			}
@@ -70,6 +77,7 @@ public class AuthService {
 				enseignant.setEmail(request.getEmail());
 				enseignant.setTel(request.getTel());
 				enseignant.setPassword(passwordEncoder.encode(request.getPassword()));
+				enseignant.setMustChangePassword(true);
 				enseignant.setRole(Role.ENSEIGNANT);
 				enseignant.setSpecialite(request.getSpecialite());
 				enseignant.setDescription(request.getDescription());
@@ -79,13 +87,21 @@ public class AuthService {
 	}
 
 	public AuthResponse login(UserLoginDTO request) {
-		authenticationManager.authenticate(
-			new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
-		);
+		loginAttemptService.verifierNonBloque(request.getUsername());
+		try {
+			authenticationManager.authenticate(
+				new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
+			);
+		} catch (AuthenticationException e) {
+			loginAttemptService.enregistrerEchec(request.getUsername());
+			throw e;
+		}
+		loginAttemptService.enregistrerSucces(request.getUsername());
 
 		UserDetails user = userDetailsService.loadUserByUsername(request.getUsername());
 
 		String token = jwtUtil.generateToken(user);
-		return new AuthResponse(token);
+		boolean mustChangePassword = user instanceof UserEntity entity && entity.isMustChangePassword();
+		return new AuthResponse(token, mustChangePassword);
 	}
 }

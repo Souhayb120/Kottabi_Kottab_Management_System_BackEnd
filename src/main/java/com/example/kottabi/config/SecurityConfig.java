@@ -47,7 +47,9 @@ public class SecurityConfig {
 				// Missing/invalid/expired token -> 401 (the default without form/basic login is 403).
 				.exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(authenticationEntryPoint))
 				.authenticationProvider(authenticationProvider())
-				.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+				.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+				// Generated-password accounts may only change their password.
+				.addFilterAfter(new PasswordChangeRequiredFilter(), JwtAuthFilter.class);
 
 		return http.build();
 	}
