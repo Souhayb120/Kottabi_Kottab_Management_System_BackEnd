@@ -6,10 +6,13 @@ services:
 
     environment:
       MYSQL_DATABASE: kottabi53
+      # Set MYSQL_ROOT_PASSWORD in .env on any server. Read only when the mysql_data volume is first created.
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
       MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
 
+    # 127.0.0.1: reachable from this machine only, never from the network.
     ports:
-      - "3308:3306"
+      - "127.0.0.1:3308:3306"
 
     volumes:
       - mysql_data:/var/lib/mysql
@@ -27,7 +30,7 @@ services:
     container_name: redis
 
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
     volumes:
       - redis_data:/data
@@ -45,6 +48,7 @@ services:
 
     environment:
       SPRING_DATABASE_URL: jdbc:mysql://mysql-db:3306/kottabi53?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
       REDIS_HOST: redis
       REPORTS_DIR: /app/data/reports
 

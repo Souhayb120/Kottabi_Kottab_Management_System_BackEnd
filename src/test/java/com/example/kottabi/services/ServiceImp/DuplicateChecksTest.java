@@ -13,6 +13,7 @@ import com.example.kottabi.DTO.PresenceDTO.PresenceRequestDTO;
 import com.example.kottabi.enums.Statut;
 import com.example.kottabi.mapper.ParticipationMapper;
 import com.example.kottabi.mapper.PresenceMapper;
+import com.example.kottabi.models.Admin;
 import com.example.kottabi.models.Eleve;
 import com.example.kottabi.models.Participation;
 import com.example.kottabi.repositories.ConcourRepo;
@@ -70,7 +71,7 @@ class DuplicateChecksTest {
 		ParticipationServiceImpl service = participationService(participationRepo);
 
 		ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-			() -> service.modifierParticipation(7, new ParticipationRequestDTO(15.0, "", 1, 2, 4, 3)));
+			() -> service.modifierParticipation(7, new ParticipationRequestDTO(15.0, "", 1, 2, 4, 3), new Admin()));
 
 		assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
 		verify(participationRepo, never()).save(any());

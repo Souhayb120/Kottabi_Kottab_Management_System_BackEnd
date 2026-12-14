@@ -3,13 +3,12 @@ package com.example.kottabi.controller;
 import jakarta.validation.constraints.Max;
 import com.example.kottabi.DTO.ProgressionDTO.ProgressionRequestDTO;
 import com.example.kottabi.DTO.ProgressionDTO.ProgressionResponseDTO;
+import com.example.kottabi.models.UserEntity;
 import com.example.kottabi.services.ProgressionService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,20 +21,14 @@ public class ProgressionController {
 		this.progressionService = progressionService;
 	}
 
-	private void verifierAccesEleve(UserDetails currentUser, String username) {
-		boolean isEleve = currentUser.getAuthorities()
-			.stream()
-			.anyMatch(a -> a.getAuthority().equals("ROLE_ELEVE"));
-		if (isEleve && !currentUser.getUsername().equals(username)) {
-			throw new AccessDeniedException("Vous ne pouvez consulter que vos propres données.");
-		}
-	}
-
 
 	@PostMapping
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
-	public ProgressionResponseDTO ajouterProgression(@Valid @RequestBody ProgressionRequestDTO progressionRequestDTO) {
-		return progressionService.ajouterProgression(progressionRequestDTO);
+	public ProgressionResponseDTO ajouterProgression(
+		@Valid @RequestBody ProgressionRequestDTO progressionRequestDTO,
+		@AuthenticationPrincipal UserEntity currentUser
+	) {
+		return progressionService.ajouterProgression(progressionRequestDTO, currentUser);
 	}
 
 	@GetMapping
@@ -48,14 +41,12 @@ public class ProgressionController {
 	}
 
 	@GetMapping("/eleve/{username}")
-	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT','ELEVE')")
+	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT') or (hasRole('ELEVE') and #username == authentication.name)")
 	public Page<ProgressionResponseDTO> consulterProgressionsByEleve(
 		@RequestParam(defaultValue = "0") int page,
 		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size,
-		@PathVariable String username,
-		@AuthenticationPrincipal UserDetails currentUser
+		@PathVariable String username
 	) {
-		verifierAccesEleve(currentUser, username);
 		return progressionService.consulterProgressionByEleveUserName(username,page,size);
 	}
 
@@ -74,9 +65,10 @@ public class ProgressionController {
 	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
 	public ProgressionResponseDTO modifierProgression(
 		@PathVariable long id,
-		@Valid @RequestBody ProgressionRequestDTO progressionRequestDTO
+		@Valid @RequestBody ProgressionRequestDTO progressionRequestDTO,
+		@AuthenticationPrincipal UserEntity currentUser
 	) {
-		return progressionService.modifierProgressionById(id, progressionRequestDTO);
+		return progressionService.modifierProgressionById(id, progressionRequestDTO, currentUser);
 	}
 
 

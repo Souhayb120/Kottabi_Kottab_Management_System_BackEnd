@@ -7,11 +7,8 @@ import com.example.kottabi.DTO.EleveDTO.EleveResponseDTO;
 import com.example.kottabi.services.EleveService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -51,15 +48,8 @@ public class EleveController {
 
 
 	@GetMapping("/username/{username}")
-	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT','ELEVE')")
-	public EleveResponseDTO consulterEleveByUsername(
-		@PathVariable String username,
-		@AuthenticationPrincipal UserDetails currentUser
-	) {
-		boolean isEleve = currentUser.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ELEVE"));
-		if (isEleve && !currentUser.getUsername().equals(username)) {
-			throw new AccessDeniedException("Vous ne pouvez consulter que vos propres données.");
-		}
+	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT') or (hasRole('ELEVE') and #username == authentication.name)")
+	public EleveResponseDTO consulterEleveByUsername(@PathVariable String username) {
 		return eleveService.consulterEleveByUsername(username);
 	}
 

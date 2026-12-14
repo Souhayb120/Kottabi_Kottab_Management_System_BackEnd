@@ -7,6 +7,7 @@ import com.example.kottabi.mapper.ProgressionMapper;
 import com.example.kottabi.models.Eleve;
 import com.example.kottabi.models.Enseignant;
 import com.example.kottabi.models.Progression;
+import com.example.kottabi.models.UserEntity;
 import com.example.kottabi.repositories.EleveRepo;
 import com.example.kottabi.repositories.EnseignantRepo;
 import com.example.kottabi.repositories.ProgressionRepo;
@@ -16,6 +17,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -50,7 +52,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 
 	@CacheEvict(value = "progressions", allEntries = true)
 	@Override
-	public ProgressionResponseDTO ajouterProgression(ProgressionRequestDTO progressionRequestDTO) {
+	public ProgressionResponseDTO ajouterProgression(ProgressionRequestDTO progressionRequestDTO, UserEntity currentUser) {
 		Progression progression = progressionMapper.toEntity(progressionRequestDTO);
 
 		Eleve eleve = eleveRepo
@@ -58,7 +60,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 			.orElseThrow(() -> new ResourceNotFoundException("Eleve not found !!"));
 
 		Enseignant enseignant = enseignantRepo
-			.findById(progressionRequestDTO.getEnseignantId())
+			.findById(AccesEnseignant.enseignantId(currentUser, progressionRequestDTO.getEnseignantId()))
 			.orElseThrow(() -> new ResourceNotFoundException("Enseignant not found !!"));
 
 		progression.setEleve(eleve);
@@ -91,11 +93,12 @@ public class ProgressionServiceImpl implements ProgressionService {
 
 	@CacheEvict(value = "progressions", allEntries = true)
 	@Override
-	public ProgressionResponseDTO modifierProgressionById(long id, ProgressionRequestDTO progressionRequestDTO) {
+	public ProgressionResponseDTO modifierProgressionById(long id, ProgressionRequestDTO progressionRequestDTO, UserEntity currentUser) {
 		Progression progression = progressionRepo
 			.findById(id)
 			.orElseThrow(() -> new ResourceNotFoundException("Progression not found !!"));
 
+		AccesEnseignant.verifierAuteur(currentUser, progression.getEnseignant());
 		progression.setSourat(progressionRequestDTO.getSourat());
 		progression.setVersetDebut(progressionRequestDTO.getVersetDebut());
 		progression.setVersetFin(progressionRequestDTO.getVersetFin());
@@ -105,7 +108,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 			.orElseThrow(() -> new ResourceNotFoundException("Eleve not found !!"));
 
 		Enseignant enseignant = enseignantRepo
-			.findById(progressionRequestDTO.getEnseignantId())
+			.findById(AccesEnseignant.enseignantId(currentUser, progressionRequestDTO.getEnseignantId()))
 			.orElseThrow(() -> new ResourceNotFoundException("Enseignant not found !!"));
 
 		progression.setEleve(eleve);
@@ -120,7 +123,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 	@Cacheable(value = "progressions", key = "'eleve:' + #username + '-' + #page + '-' + #size")
 	@Override
 	public Page<ProgressionResponseDTO> consulterProgressionByEleveUserName(String username, int page, int size) {
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
 		Page<Progression> progressions = progressionRepo.findByEleveUsername(username, pageable);
 		return progressions.map(progression -> progressionMapper.toDTO(progression));
 	}

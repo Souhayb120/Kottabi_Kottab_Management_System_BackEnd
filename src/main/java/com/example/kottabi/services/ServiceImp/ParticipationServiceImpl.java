@@ -9,6 +9,7 @@ import com.example.kottabi.models.Concour;
 import com.example.kottabi.models.Eleve;
 import com.example.kottabi.models.Enseignant;
 import com.example.kottabi.models.Participation;
+import com.example.kottabi.models.UserEntity;
 import com.example.kottabi.repositories.ConcourRepo;
 import com.example.kottabi.repositories.EleveRepo;
 import com.example.kottabi.repositories.EnseignantRepo;
@@ -103,10 +104,11 @@ public class ParticipationServiceImpl implements ParticipationService {
 
 	@CacheEvict(cacheNames = {"participations", "concours"}, allEntries = true)
 	@Override
-	public ParticipationResponseDTO modifierParticipation(long id, ParticipationRequestDTO participationRequestDTO) {
+	public ParticipationResponseDTO modifierParticipation(long id, ParticipationRequestDTO participationRequestDTO, UserEntity currentUser) {
 		Participation participation = participationRepo
 			.findById(id)
 			.orElseThrow(() -> new ResourceNotFoundException("participation not found !! "));
+		AccesEnseignant.verifierAuteur(currentUser, participation.getEnseignant());
 		if (participationRepo.existsByEleveIdAndConcourIdAndIdNot(
 			participationRequestDTO.getEleveId(), participationRequestDTO.getConcourId(), id)) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT, DUPLICATE_PARTICIPATION);
@@ -120,7 +122,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 			.findById(participationRequestDTO.getEleveId())
 			.orElseThrow(() -> new ResourceNotFoundException("eleve not found !! "));
 		Enseignant enseignant = enseignantRepo
-			.findById(participationRequestDTO.getEnseignantId())
+			.findById(AccesEnseignant.enseignantId(currentUser, participationRequestDTO.getEnseignantId()))
 			.orElseThrow(() -> new ResourceNotFoundException("enseignant not found !! "));
 		Concour concour = concourRepo
 			.findById(participationRequestDTO.getConcourId())

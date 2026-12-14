@@ -76,6 +76,10 @@ CHAT_MODEL_VERSION=your_model_name
 MAIL_HOST=smtp.gmail.com
 SPRING_EMAIL=your_email@example.com
 SPRING_EMAIL_PASSWORD=your_app_password
+
+# On a server: the address(es) the frontend is served from, and the Docker MySQL root password
+CORS_ALLOWED_ORIGINS=https://kottabi.example.com
+MYSQL_ROOT_PASSWORD=your_database_password
 ```
 
 > Do not commit real API keys, passwords, or JWT secrets.

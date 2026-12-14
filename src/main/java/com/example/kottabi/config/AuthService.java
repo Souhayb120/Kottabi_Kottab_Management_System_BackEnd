@@ -9,6 +9,7 @@ import com.example.kottabi.models.Eleve;
 import com.example.kottabi.models.Enseignant;
 import com.example.kottabi.models.UserEntity;
 import com.example.kottabi.repositories.UserRepository;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
@@ -42,6 +43,7 @@ public class AuthService {
         this.loginAttemptService = loginAttemptService;
     }
 
+	@CacheEvict(cacheNames = {"eleves", "enseignants", "presences", "progressions", "participations", "concours"}, allEntries = true)
     public void register(UserAuthRequest request) {
 		Eleve eleve = new Eleve();
 		Enseignant enseignant = new Enseignant();

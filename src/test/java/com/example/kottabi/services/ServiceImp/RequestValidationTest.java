@@ -3,6 +3,7 @@ package com.example.kottabi.services.ServiceImp;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.example.kottabi.DTO.ConcourDTO.ConcourRequestDTO;
+import com.example.kottabi.DTO.EnseignantDTO.EnseignantRequestDTO;
 import com.example.kottabi.DTO.ParticipationDTO.ParticipationRequestDTO;
 import com.example.kottabi.DTO.ProgressionDTO.ProgressionRequestDTO;
 import com.example.kottabi.enums.NiveauHifz;
@@ -53,6 +54,14 @@ class RequestValidationTest {
 		assertEquals(Set.of("dateCreation", "niveauHifz", "nom"), invalidFields(new ConcourRequestDTO("", "", null, null)));
 		assertEquals(Set.of("description"),
 			invalidFields(new ConcourRequestDTO("مسابقة", "x".repeat(1001), LocalDate.of(2026, 12, 1), NiveauHifz.HIFZ_15_HIZB)));
+	}
+
+	/** Longer than the column, the insert fails and the user was told "username or email already exists". */
+	@Test
+	void accountFieldsFitTheirColumns() {
+		assertEquals(Set.of(), invalidFields(new EnseignantRequestDTO("u", "p", "n", "a@b.ma", "0".repeat(50), null, "s", "x".repeat(1000))));
+		assertEquals(Set.of("description", "tel", "username"), invalidFields(
+			new EnseignantRequestDTO("u".repeat(256), "p", "n", "a@b.ma", "0".repeat(51), null, "s", "x".repeat(1001))));
 	}
 
 	@Test

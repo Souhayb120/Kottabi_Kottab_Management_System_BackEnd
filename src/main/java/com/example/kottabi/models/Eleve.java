@@ -3,6 +3,7 @@ package com.example.kottabi.models;
 import com.example.kottabi.enums.Role;
 import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -25,10 +26,13 @@ public class Eleve extends UserEntity {
 
 	}
 
+	// Newest first, like the paged /eleve/{username} endpoints: the frontend shows the first progression as the latest.
 	@OneToMany(mappedBy = "eleve")
+	@OrderBy("date DESC")
 	private List<Presence> presenceList;
 
 	@OneToMany(mappedBy = "eleve")
+	@OrderBy("id DESC")
 	private List<Progression> progressionList;
 
 	@OneToMany(mappedBy = "eleve")

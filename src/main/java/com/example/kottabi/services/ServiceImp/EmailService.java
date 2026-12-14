@@ -21,6 +21,15 @@ public class EmailService {
      */
     @Async
     public void sendPassword(String email, String password) {
+        try {
+            sendPasswordNow(email, password);
+        } catch (MailException e) {
+            log.error("Could not send the password email to {}", email, e);
+        }
+    }
+
+    /** Waits for the mail server and throws MailException when it refuses the message. */
+    public void sendPasswordNow(String email, String password) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(email);
         message.setSubject("Your Kottabi password");
@@ -28,10 +37,6 @@ public class EmailService {
                 "Welcome to Kottabi!\n\n" +
                         "Your generated password is: " + password
         );
-        try {
-            mailSender.send(message);
-        } catch (MailException e) {
-            log.error("Could not send the password email to {}", email, e);
-        }
+        mailSender.send(message);
     }
 }

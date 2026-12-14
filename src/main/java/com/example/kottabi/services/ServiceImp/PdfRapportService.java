@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,6 +62,9 @@ public class PdfRapportService {
     private static final String FONT_RESOURCE = "/fonts/Amiri-Regular.ttf";
     private static final String FONT_BOLD_RESOURCE = "/fonts/Amiri-Bold.ttf";
     private static final String REPORT_TITLE = "تقرير الطالب";
+
+    /** Letters without spaces or diacritics. A longer line that mentions a section name is body text. */
+    private static final int MAX_HEADING_LENGTH = 30;
 
     private static final List<String> HEADING_KEYS = List.of(
             "معلومات الطالب",
@@ -120,6 +125,15 @@ public class PdfRapportService {
         return file;
     }
 
+    /** Deletes the élève's report, if any. Call it before deleting the élève: a failure must keep the account. */
+    public void supprimerRapport(long studentId) {
+        try {
+            Files.deleteIfExists(rapportFile(studentId).toPath());
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot delete the report of student " + studentId, e);
+        }
+    }
+
     private PDType0Font loadFont(PDDocument document, String resource) throws IOException {
         try (InputStream fontStream = getClass().getResourceAsStream(resource)) {
             if (fontStream == null) {
@@ -162,8 +176,11 @@ public class PdfRapportService {
         return text.replaceAll("[\\u064B-\\u065F\\u0670\\s]", "");
     }
 
-    private boolean isHeading(String line) {
+    boolean isHeading(String line) {
         String n = normalize(line);
+        if (n.length() > MAX_HEADING_LENGTH) {
+            return false;
+        }
         if (n.matches("^\\d+[.)].+")) {
             return true;
         }
@@ -199,7 +216,10 @@ public class PdfRapportService {
 
             List<Word> shapedWords = new ArrayList<>();
             for (String raw : rawWords) {
-                String visual = shapeAndReorder(raw);
+                String visual = keepDrawable(font, shapeAndReorder(raw));
+                if (visual.isEmpty()) {
+                    continue;
+                }
                 shapedWords.add(new Word(visual, width(font, fontSize, visual)));
             }
 
@@ -262,6 +282,20 @@ public class PdfRapportService {
         } catch (Exception e) {
             throw new RuntimeException("Error processing Arabic text: " + text, e);
         }
+    }
+
+    /** Drops what the font cannot draw (emoji, some bullets): PDFBox throws on a missing glyph. */
+    private String keepDrawable(PDFont font, String text) {
+        StringBuilder sb = new StringBuilder();
+        text.codePoints().mapToObj(Character::toString).forEach(character -> {
+            try {
+                font.encode(character);
+                sb.append(character);
+            } catch (IllegalArgumentException | IOException e) {
+                log.debug("No glyph for {}", character);
+            }
+        });
+        return sb.toString();
     }
 
     private float width(PDFont font, float fontSize, String text) throws IOException {

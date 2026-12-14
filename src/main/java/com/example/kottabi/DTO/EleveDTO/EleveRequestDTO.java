@@ -17,19 +17,24 @@ import lombok.Setter;
 public class EleveRequestDTO {
 
 	@NotBlank(message = "Username is required")
+	@Size(max = 255, message = "Username must contain at most 255 characters")
 	private String username;
 
 	@NotBlank(message = "Prenom is required")
+	@Size(max = 255, message = "Prenom must contain at most 255 characters")
 	private String prenom;
 
 	@NotBlank(message = "Nom is required")
+	@Size(max = 255, message = "Nom must contain at most 255 characters")
 	private String nom;
 
 	@NotBlank(message = "Email is required")
 	@Email
+	@Size(max = 255, message = "Email must contain at most 255 characters")
 	private String email;
 
 	@NotBlank(message = "Tel is required")
+	@Size(max = 50, message = "Tel must contain at most 50 characters")
 	private String tel;
 
 

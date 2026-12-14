@@ -1,7 +1,9 @@
 package com.example.kottabi.services.ServiceImp;
 
 import com.example.kottabi.DTO.AI_DTO.AiRapportRequestDTO;
+import com.example.kottabi.DTO.AI_DTO.PresenceAI;
 import com.example.kottabi.Exceptions.ResourceNotFoundException;
+import com.example.kottabi.enums.Statut;
 import com.example.kottabi.mapper.ParticipationMapper;
 import com.example.kottabi.mapper.PresenceMapper;
 import com.example.kottabi.mapper.ProgressionMapper;
@@ -17,6 +19,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class RapportServiceImpl implements RapportService {
@@ -85,6 +91,31 @@ public class RapportServiceImpl implements RapportService {
 		return donnees;
 	}
 
+	/**
+	 * Attendance over the last month, counted here: the model does not know today's date and is unreliable at arithmetic.
+	 * A late arrival counts as attended; an excused absence is still an absence.
+	 */
+	static String resumerPresences(List<PresenceAI> presences, LocalDate aujourdhui) {
+		LocalDate debut = aujourdhui.minusMonths(1);
+		Map<Statut, Long> parStatut = presences.stream()
+			.filter(p -> p.getDate() != null && p.getStatut() != null)
+			.filter(p -> p.getDate().isAfter(debut) && !p.getDate().isAfter(aujourdhui))
+			.collect(Collectors.groupingBy(PresenceAI::getStatut, Collectors.counting()));
+		long total = parStatut.values().stream().mapToLong(Long::longValue).sum();
+		if (total == 0) {
+			return "لا توجد بيانات حضور للشهر الأخير";
+		}
+		long presents = parStatut.getOrDefault(Statut.PRESENT, 0L);
+		long retards = parStatut.getOrDefault(Statut.RETARD, 0L);
+		return "الفترة: من " + debut.plusDays(1) + " إلى " + aujourdhui
+			+ "\nعدد الأيام المسجلة: " + total
+			+ "\nحاضر: " + presents
+			+ "\nمتأخر: " + retards
+			+ "\nغائب: " + parStatut.getOrDefault(Statut.ABSENT, 0L)
+			+ "\nغائب بعذر: " + parStatut.getOrDefault(Statut.EXCUSE, 0L)
+			+ "\nنسبة الحضور: " + Math.round(100.0 * (presents + retards) / total) + "%";
+	}
+
 	@Override
 	public void genererRapport(long eleveId) {
 		AiRapportRequestDTO eleve = donneesEleve(eleveId);
@@ -94,7 +125,7 @@ public class RapportServiceImpl implements RapportService {
 			eleve.getPrenom(),
 			eleve.getNom(),
 			eleve.getDateNaissance(),
-			eleve.getPresences(),
+			resumerPresences(eleve.getPresences(), LocalDate.now()),
 			eleve.getProgressions(),
 			eleve.getParticipations()
 		);

@@ -29,6 +29,7 @@ public class EleveServiceImpl implements EleveService {
 	private final EmailService emailService;
 	private final PasswordEncoder passwordEncoder;
 	private final RapportService rapportService;
+	private final PdfRapportService pdfRapportService;
 
 	public EleveServiceImpl(
 		EleveRepo eleveRepo,
@@ -36,7 +37,8 @@ public class EleveServiceImpl implements EleveService {
 		PasswordGeneratorService passwordGeneratorService,
 		EmailService emailService,
 		PasswordEncoder passwordEncoder,
-		RapportService rapportService
+		RapportService rapportService,
+		PdfRapportService pdfRapportService
 	) {
 		this.eleveRepo = eleveRepo;
 		this.eleveMapper = eleveMapper;
@@ -44,6 +46,7 @@ public class EleveServiceImpl implements EleveService {
 		this.emailService = emailService;
 		this.passwordEncoder = passwordEncoder;
 		this.rapportService = rapportService;
+		this.pdfRapportService = pdfRapportService;
 	}
 
 	@CacheEvict(cacheNames = {"eleves", "presences", "progressions", "participations", "concours"}, allEntries = true)
@@ -77,6 +80,7 @@ public class EleveServiceImpl implements EleveService {
 	@Override
 	public void supprimerEleve(long id) {
 		Eleve eleve = eleveRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("eleve not found !!"));
+		pdfRapportService.supprimerRapport(id);
 		eleveRepo.delete(eleve);
 	}
 

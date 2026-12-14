@@ -17,6 +17,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -86,7 +87,7 @@ public class PresenceServiceImpl implements PresenceService {
 	@Cacheable(value = "presences", key = "'eleve:' + #username + '-' + #page + '-' + #size")
 	@Override
 	public Page<PresenceResponseDTO> consulterPresencesByEleve(String username, int page, int size) {
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "date"));
 		Page<Presence> presences = presenceRepo.findByEleveUsername(username, pageable);
 		return presences.map(presence -> presenceMapper.toDTO(presence));
 	}

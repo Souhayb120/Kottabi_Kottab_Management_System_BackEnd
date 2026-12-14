@@ -68,7 +68,7 @@ public class LoginAttemptService {
 		attempts.remove(key(username));
 	}
 
-	private static String key(String username) {
+	static String key(String username) {
 		return username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
 	}
 }

@@ -8,10 +8,7 @@ import com.example.kottabi.DTO.PresenceDTO.PresenceResponseDTO;
 import com.example.kottabi.services.PresenceService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,15 +19,6 @@ public class PresenceController {
 
 	public PresenceController(PresenceService presenceService) {
 		this.presenceService = presenceService;
-	}
-
-	private void verifierAccesEleve(UserDetails currentUser, String username) {
-		boolean isEleve = currentUser.getAuthorities()
-			.stream()
-			.anyMatch(a -> a.getAuthority().equals("ROLE_ELEVE"));
-		if (isEleve && !currentUser.getUsername().equals(username)) {
-			throw new AccessDeniedException("Vous ne pouvez consulter que vos propres données.");
-		}
 	}
 
 	@PostMapping
@@ -61,14 +49,12 @@ public class PresenceController {
 	}
 
 	@GetMapping("/eleve/{username}")
-	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT','ELEVE')")
+	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT') or (hasRole('ELEVE') and #username == authentication.name)")
 	public Page<PresenceResponseDTO> consulterPresencesByEleve(
 		@PathVariable String username,
 		@RequestParam(defaultValue = "0") int page,
-		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size,
-		@AuthenticationPrincipal UserDetails currentUser
+		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
-		verifierAccesEleve(currentUser, username);
 		return presenceService.consulterPresencesByEleve(username, page, size);
 	}
 

@@ -4,54 +4,96 @@ Spring Boot REST API for a Quranic school (kottab): students (élèves), teacher
 
 Frontend lives in a sibling repo: `../Kottabi_Kottab_Management_System_FrontEnd` (React + Vite). It calls this API through a `/api` proxy (Vite dev → `localhost:8080`, nginx in Docker → `kottabi:8080`).
 
+## Current state and next steps (2026-12-12): start here
+
+A full audit was done and most of it is fixed. **That work is committed on the local `audit-fixes` branch of both repos, not yet pushed or merged.** Deploy backend and frontend together: the order of a student's presences/progressions changed. Update this section when an item is done.
+
+Open, most important first:
+
+1. Merge `audit-fixes` into `main` and push, in both repos (the owner decides when).
+2. Remove the old report PDFs (`src/main/resources/reports/`, student data) from git history. A rewrite was tested on a separate copy (`git filter-branch --index-filter 'git rm -r -q --cached --ignore-unmatch src/main/resources/reports' -- --branches --tags`: 59 commits kept, final files identical). It is **not pushed**: the force-push to `main` needs the owner's explicit yes. Afterwards move local `main` to it without losing uncommitted work, and delete the local `login-hardening` branch (it still holds the PDFs).
+3. The owner revokes the old mail app password and puts a new one in `.env`.
+4. On a server, set `CORS_ALLOWED_ORIGINS` and `MYSQL_ROOT_PASSWORD`. MySQL reads the password only when its volume is first created; for an existing volume, change it inside MySQL first.
+5. Check by hand: one report with the real Gemini (its percentage against the student's presences), a real email, the new frontend screens in a browser, MySQL 8 and a running Redis. Only MariaDB 10.11, Redis down and a fake mail server were tested.
+6. Check the Docker network: the frontend's compose file expects `kottabi_backend_default`, but this one sets no project name, so Docker probably names it after the folder.
+7. Delete unused things: `spring-ai-starter-model-ollama` (unless `CHAT_MODEL` is `ollama`), `jackson-datatype-jsr310`, `--enable-preview` in `pom.xml`, `JwtUtil.extractRole`, `PdfRapportService.leftEdge` and its empty-line helpers, the ignored `password` field in `EleveRequestDTO`/`EnseignantRequestDTO`, `desktop.ini`, `conception/` (same images as `docs/`).
+8. Known limits: no self-service "forgot password"; the bootstrap admin has no email, so it can't be reset; PDFs of élèves deleted before the cleanup was added remain in `data/reports`; a verse number is not checked against its surah.
+
 ## Stack
 
-- Java 21, Spring Boot 4.1, Spring Security (stateless JWT via jjwt 0.13), Spring Data JPA, MySQL 8, Flyway
+- Java 21, Spring Boot 4.1, Spring Security (stateless JWT via jjwt 0.13), Spring Data JPA, Flyway. MySQL 8 in Docker; the local dev database is XAMPP's MariaDB (Hibernate warns about its version, harmless so far)
 - MapStruct + Lombok (annotation processors configured in `pom.xml`)
 - Redis via `@Cacheable` / `@CacheEvict` (`@EnableCaching` in `KottabiApplication`)
 - Spring AI (Google GenAI / Gemini) for reports: `RapportService` builds the student data and calls the model; the prompts are plain text in `src/main/resources/prompts/` (the user prompt is a `String.formatted` template, 6 `%s` in a fixed order). PDFBox + ICU4J render the Arabic PDF (`PdfRapportService`, fonts in `src/main/resources/fonts`)
-- Spring Mail: generated passwords are emailed when an admin creates an élève/enseignant
+- Spring Mail: generated passwords are emailed (`@Async`) when an admin creates an élève/enseignant; a password reset waits for the mail server (`sendPasswordNow`)
 
 ## Commands
 
+Build and run with **JDK 21** (`JAVA_HOME=~/.jdks/openjdk-21.0.2` on this machine: the default `java` is 8, and JDK 25 fails with "invalid source release 21 with --enable-preview").
+
 ```bash
-./mvnw spring-boot:run          # needs env vars below + MySQL + Redis
-./mvnw test                     # unit tests (Mockito); CI runs `mvn -B clean verify`, so tests must pass
-./mvnw -B clean package -DskipTests
-docker compose up --build       # MySQL :3308, Redis :6379, API :8081
+./mvnw spring-boot:run          # needs the env vars below + MySQL + Redis
+./mvnw test                     # unit tests (Mockito, MockMvc standalone); no DB or Redis needed
+./mvnw -B clean verify          # what CI runs (.github/workflows/ci.yml): tests must pass
+docker compose up -d redis      # Redis only, :6379 (Docker Desktop needs WSL on Windows)
+docker compose up --build       # MySQL :3308 and Redis :6379 (this machine only), API :8081
 ```
 
-Required env (read from `.env`, which is gitignored): `SPRING_DATABASE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET` (≥ 32 bytes, HS256), `GEMINI_API_KEY`, `CHAT_MODEL`, `CHAT_MODEL_VERSION`, `MAIL_HOST`, `SPRING_EMAIL`, `SPRING_EMAIL_PASSWORD`, optional `REDIS_HOST` / `REDIS_PORT`, `REPORTS_DIR` (default `./data/reports`), and `KOTTABI_ADMIN_USERNAME` / `KOTTABI_ADMIN_PASSWORD` (creates the first admin at startup when none exists; see `config/AdminBootstrap`). Swagger UI: `/swagger-ui.html`.
+To try the real app without touching the dev database: start XAMPP's `mysqld` on an empty data folder (`mysql_install_db.exe --datadir=...`) and another port, then run the packaged jar with `SPRING_DATABASE_URL`, `SERVER_PORT`, dummy keys and `KOTTABI_ADMIN_*` set.
+
+Env vars live in `.env` (gitignored). Spring does **not** read `.env` itself: the IDE run configuration injects it; from a shell use `set -a; . ./.env; set +a` first. Required: `SPRING_DATABASE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET` (≥ 32 bytes, HS256), `GEMINI_API_KEY`, `CHAT_MODEL`, `CHAT_MODEL_VERSION`, `MAIL_HOST`, `SPRING_EMAIL`, `SPRING_EMAIL_PASSWORD`. Optional: `REDIS_HOST` / `REDIS_PORT`, `CACHE_TTL` (10m), `REDIS_CONNECT_TIMEOUT` / `REDIS_TIMEOUT` (500ms), `REPORTS_DIR` (`./data/reports`), `CORS_ALLOWED_ORIGINS` (comma-separated frontend addresses; default localhost 8080 and 5173), `MYSQL_ROOT_PASSWORD` (Docker Compose only), `KOTTABI_ADMIN_USERNAME` / `KOTTABI_ADMIN_PASSWORD` (creates the first admin at startup when none exists, `config/AdminBootstrap`). Swagger UI: `/swagger-ui.html`.
 
 ## Layout (`src/main/java/com/example/kottabi`)
 
-- `controller/` — one controller per resource under `/api/<resource>`; authorization is `@PreAuthorize` on each method
-- `services/` — interfaces; `services/ServiceImp/` — implementations (caching lives here)
+- `controller/` — one controller per resource under `/api/<resource>`; authorization is `@PreAuthorize` on each method. `PageLimits.MAX_SIZE` caps list `size`
+- `services/` — interfaces; `services/ServiceImp/` — implementations (caching and duplicate checks live here)
 - `models/` — JPA entities. `UserEntity` (SINGLE_TABLE inheritance, implements `UserDetails`) → `Admin`, `Eleve`, `Enseignant`
-- `DTO/<Resource>DTO/` — request/response DTOs; `mapper/` — MapStruct mappers
-- `config/` — security (`SecurityConfig`, `JwtAuthFilter`, `JwtUtil`), `AuthService`, `UserService`, OpenAPI
-- `Exceptions/` — `GlobalExceptionHandler`, `ResourceNotFoundException`
-- `src/main/resources/db/migration/` — Flyway migrations (`V<n>__description.sql`)
+- `DTO/<Resource>DTO/` — request/response DTOs (request DTOs carry the validation); `mapper/` — MapStruct mappers
+- `config/` — security (`SecurityConfig`, `JwtAuthFilter`, `JwtUtil`, `JsonAuthenticationEntryPoint`, `PasswordChangeRequiredFilter`, `LoginAttemptService`), `AuthService`, `UserService`, `AdminBootstrap`, caching (`CacheConfig`, `RedisCacheConfig`), OpenAPI
+- `Exceptions/` — `GlobalExceptionHandler`, `ResourceNotFoundException`, `TooManyLoginAttemptsException`
+- `src/main/resources/db/migration/` — Flyway: V1 tables, V2 foreign keys, V3 enums as strings, V4 index on `presence.date`, V5 unique presence/participation, V6 `must_change_password`, V7 deleting an enseignant keeps their progressions/participations (`enseignant_id` becomes null)
+- Tests: `src/test/java/com/example/kottabi/Config/` (capital C, package `...Config`) and `.../services/ServiceImp/`. On Windows `Config` and `config` are the same folder: tests for `config/` classes go in the `Config` package and import them.
 
 ## Conventions
 
 - Roles: `ADMIN`, `ENSEIGNANT`, `ELEVE`. The JWT carries `sub` = username and `role` = `ROLE_<ROLE>`; the frontend decodes both.
-- List endpoints return Spring `Page<DTO>` (`page`, `size` query params, 0-based). Put `@Max(PageLimits.MAX_SIZE)` (1000) on every `size` param: each page/size is its own cache entry. The frontend reads `content`, `totalPages`, `totalElements`.
-- Controllers return DTOs, never entities (entities hold the password hash). `/api/user` returns `UserResponseDTO`.
 - Domain names are French (`ajouterEleve`, `consulterEleves`, `supprimer…`); keep the existing naming when adding methods.
-- Every write method must `@CacheEvict` the cache that its reads use (names must match exactly), plus every cache whose DTOs embed that entity (e.g. an élève edit also evicts `presences`, `progressions`, `participations`, `concours`). Cache keys are prefixed (`'id:'`, `'username:'`, `'page:'`) so different lookups can't collide.
-- Paged list queries that map to DTOs with nested entities declare `@EntityGraph(attributePaths = ...)` in the repository so associations load in the same SELECT. Don't put whole collections in list DTOs; expose a count (see `Concour.participantCount`, a `@Formula`).
+- Controllers return DTOs, never entities (entities hold the password hash). `/api/user` returns `UserResponseDTO`.
+- List endpoints return Spring `Page<DTO>` (`page`, `size` query params, 0-based; the frontend reads `content`, `totalPages`, `totalElements`). Put `@Max(PageLimits.MAX_SIZE)` (1000, what the frontend's select options request) on every `size` param.
+- Paged list queries that map to DTOs with nested entities declare `@EntityGraph(attributePaths = ...)` so associations load in the same SELECT. Don't put whole collections in list DTOs; expose a count (see `Concour.participantCount`, a `@Formula`).
 - Dashboard counters come from `GET /api/stats` (one request); attendance counts from `GET /api/presence/counts`.
-- Request DTOs carry the real validation (the frontend can be bypassed): every write body is `@Valid`. Participation notes are out of 20. One presence per élève per day and one participation per élève per concours (unique keys in V5): services check first and throw `ResponseStatusException(CONFLICT)` with a French message.
-- Throw `ResourceNotFoundException` (404) for missing rows, never a bare `RuntimeException` (500). `GlobalExceptionHandler` maps auth errors to 401/403, bad input/enums to 400 and unique-constraint violations to 409.
-- Schema changes go in a new Flyway migration, never by editing an applied one.
-- An ELEVE may only read their own data: reuse the `verifierAccesEleve` check pattern on any `/eleve/{username}` endpoint.
+- Validation lives on request DTOs (the frontend can be bypassed) and every write body is `@Valid`. Participation notes are out of 20; verses are 1..286 with `versetFin >= versetDebut`.
+- Uniqueness: one presence per élève per day, one participation per élève per concours (V5). Services check first and throw `ResponseStatusException(CONFLICT)` with a French message; `GlobalExceptionHandler` maps a race on the same keys to that message.
+- Errors: throw `ResourceNotFoundException` (404) for missing rows, never a bare `RuntimeException` (500). Every error body is `{ timestamp, status, error, message }` (validation errors: `field → message`); bad input/enums → 400, unique violations → 409, unexpected → 500 with internals hidden.
+- An ELEVE may only read their own data: copy the `#username == authentication.name` `@PreAuthorize` rule onto any `/eleve/{username}` endpoint and add it to `OwnDataAccessTest`.
+- An ENSEIGNANT writes progressions/participations only in their own name (`AccesEnseignant`): `enseignantId` from the body counts only for an ADMIN, and editing another enseignant's row is 403.
+- A student's presences and progressions are returned newest first, by the paged `/eleve/{username}` endpoints and by `/api/eleve/me` (`@OrderBy` in `Eleve`): the frontend takes the first progression as the latest.
+- The text limits on account DTOs (`@Size`) match the column sizes. Without them a too-long value comes back as a false "already exists" 409.
+- Schema changes go in a new Flyway migration (`ddl-auto=none`), never by editing an applied one. Enums are stored as strings (`@Enumerated(EnumType.STRING)`).
+
+## Auth
+
+- Only `/api/auth/login` (and Swagger) is public. `/api/auth/register` is ADMIN-only; `changePassword` acts on the token's user, never a username from the body.
+- No, invalid or expired token → 401 (`JsonAuthenticationEntryPoint`; the frontend sends 401 to /login). Valid token without the role → 403.
+- Login is throttled per username in memory (`LoginAttemptService`): 5 failures in 15 min lock it for 15 min → 429 with `Retry-After`, checked before the password. Per instance, reset on restart. `UserService.loadUserByUsername` compares names with the same `key()`, because the database ignores accents: otherwise `ádmin` would get extra guesses on `admin`.
+- Forgotten password: `POST /api/user/{id}/resetPassword` (ADMIN) emails a new generated password and sets `mustChangePassword`; if the email fails it answers 502 and the old password stays.
+- Accounts an admin creates start with `mustChangePassword`. Login returns it; `PasswordChangeRequiredFilter` answers 403 `code: PASSWORD_CHANGE_REQUIRED` to everything except `PATCH /api/auth/changePassword`, which clears it (and refuses a new password equal to the old one).
+
+## Reports
+
+- `RapportServiceImpl.resumerPresences` computes last month's attendance in Java and the model only repeats it. A late arrival counts as attended, an excused absence as absent.
+- `PdfRapportService` drops characters the Amiri font can't draw (emoji), and treats a line as a heading only up to 30 letters.
+- Deleting an élève (`/api/eleve/{id}` or `/api/user/{id}`) deletes their PDF first; if that fails, the account stays.
+
+## Caching
+
+- Every write method must `@CacheEvict` the cache its reads use (names must match exactly), plus every cache whose DTOs embed that entity (an élève edit also evicts `presences`, `progressions`, `participations`, `concours`). Keys are prefixed (`'id:'`, `'username:'`, `'page:'`, `'eleve:'`...) so lookups can't collide.
+- Keys look like `kottabi:<build time>:eleves::page:0-10-asc` (`RedisCacheConfig`; build time from build-info, `dev` without it), so a new build never reads entries Java-serialized by an old one. Cached DTOs must be `Serializable`.
+- `stats` is never evicted: it expires after 1 min. `allEntries` evictions use SCAN, not KEYS.
+- Redis is optional at runtime: `CacheConfig` turns cache errors into misses (one `Cache … failed` warning), and Redis timeouts are 500 ms. Entries that missed an eviction during an outage expire after `CACHE_TTL`.
 
 ## Gotchas
 
-- Login is throttled per username (`config/LoginAttemptService`, in memory): 5 failures in 15 min lock it for 15 min, answered 429 with `Retry-After`. Accounts an admin creates have `mustChangePassword` (V6): login returns it, and `PasswordChangeRequiredFilter` answers 403 `code: PASSWORD_CHANGE_REQUIRED` to everything but `PATCH /api/auth/changePassword`, which clears it.
-- Only `/api/auth/login` (and Swagger) is public. `/api/auth/register` is ADMIN-only; `changePassword` acts on the token's user, never a username from the body. A missing, invalid or expired token gets 401 from `config/JsonAuthenticationEntryPoint` (the frontend redirects 401 to /login); a valid token without the role gets 403.
-- Generated report PDFs contain student data: they go to `kottabi.reports.dir`, which is gitignored. Never write them under `src/`.
-- Redis keys look like `kottabi:<build time>:eleves::page:0-10-ASC` (`config/RedisCacheConfig`; the build time comes from build-info, `dev` without it), so a new build never reads entries serialized by an old one. `stats` is never evicted, it expires after 1 min. `allEntries` evictions use SCAN.
-- Redis is optional at runtime: `config/CacheConfig` turns cache errors into misses (logged as `Cache … failed`), and the Redis timeouts are 500 ms. Entries that missed an eviction during an outage expire after `CACHE_TTL`.
-- Flyway owns the schema (`ddl-auto=none`): an entity change without a matching migration fails at runtime. Enums are stored as strings (`@Enumerated(EnumType.STRING)`, VARCHAR columns since V3).
+- Generated report PDFs contain student data: they go to `kottabi.reports.dir` (gitignored). Never write them under `src/`. Older PDFs still exist in git history.
+- Flyway owns the schema: an entity change without a matching migration fails at runtime, and a build older than the database's latest migration refuses to start.
+- `@Component` `OncePerRequestFilter`s are also auto-registered as servlet filters; `PasswordChangeRequiredFilter` is created with `new` in `SecurityConfig` on purpose.

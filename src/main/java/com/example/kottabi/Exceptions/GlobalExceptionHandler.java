@@ -67,7 +67,7 @@ public class GlobalExceptionHandler {
 			.body(response.getBody());
 	}
 
-	/** @PreAuthorize refusals and verifierAccesEleve: keep them 403 (the catch-all below would make them 500). */
+	/** @PreAuthorize refusals and AccesEnseignant: keep them 403 (the catch-all below would make them 500). */
 	@ExceptionHandler(AccessDeniedException.class)
 	public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
 		return body(HttpStatus.FORBIDDEN, ex.getMessage());

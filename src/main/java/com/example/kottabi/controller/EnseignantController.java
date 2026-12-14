@@ -6,10 +6,7 @@ import com.example.kottabi.DTO.EnseignantDTO.EnseignantResponseDTO;
 import com.example.kottabi.services.EnseignantService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,15 +17,6 @@ public class EnseignantController {
 
 	public EnseignantController(EnseignantService enseignantService) {
 		this.enseignantService = enseignantService;
-	}
-
-	private void verifierAccesEnseignant(UserDetails currentUser, String username) {
-		boolean isEnseignant = currentUser.getAuthorities()
-			.stream()
-			.anyMatch(a -> a.getAuthority().equals("ROLE_ENSEIGNANT"));
-		if (isEnseignant && !currentUser.getUsername().equals(username)) {
-			throw new AccessDeniedException("Vous ne pouvez consulter que vos propres données.");
-		}
 	}
 
 	@GetMapping
@@ -48,12 +36,8 @@ public class EnseignantController {
 
 
 	@GetMapping("/username/{username}")
-	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
-	public EnseignantResponseDTO findEnseignantByUsername(
-		@PathVariable String username,
-		@AuthenticationPrincipal UserDetails currentUser
-	) {
-		verifierAccesEnseignant(currentUser, username);
+	@PreAuthorize("hasRole('ADMIN') or (hasRole('ENSEIGNANT') and #username == authentication.name)")
+	public EnseignantResponseDTO findEnseignantByUsername(@PathVariable String username) {
 		return enseignantService.consulterEnseignantByUsername(username);
 	}
 
