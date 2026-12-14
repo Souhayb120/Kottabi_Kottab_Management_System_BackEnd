@@ -20,6 +20,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -80,7 +81,7 @@ public class ParticipationServiceImpl implements ParticipationService {
 	@Cacheable(value = "participations", key = "'page:' + #page + '-' + #size")
 	@Override
 	public Page<ParticipationResponseDTO> findAll(int page, int size) {
-		Pageable pageableParticipations = PageRequest.of(page, size);
+		Pageable pageableParticipations = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
 		Page<Participation> participations = participationRepo.findAll(pageableParticipations);
 		return participations.map(participation -> participationMapper.toDTO(participation));
 	}

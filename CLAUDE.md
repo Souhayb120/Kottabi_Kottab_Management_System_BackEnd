@@ -66,6 +66,7 @@ Env vars live in `.env` (gitignored). Spring does **not** read `.env` itself: th
 - Errors: throw `ResourceNotFoundException` (404) for missing rows, never a bare `RuntimeException` (500). Every error body is `{ timestamp, status, error, message }` (validation errors: `field → message`); bad input/enums → 400, unique violations → 409, unexpected → 500 with internals hidden.
 - An ELEVE may only read their own data: copy the `#username == authentication.name` `@PreAuthorize` rule onto any `/eleve/{username}` endpoint and add it to `OwnDataAccessTest`.
 - An ENSEIGNANT writes progressions/participations only in their own name (`AccesEnseignant`): `enseignantId` from the body counts only for an ADMIN, and editing another enseignant's row is 403.
+- The presence, progression and participation lists are sorted newest first, so a new entry shows on page 1.
 - A student's presences and progressions are returned newest first, by the paged `/eleve/{username}` endpoints and by `/api/eleve/me` (`@OrderBy` in `Eleve`): the frontend takes the first progression as the latest.
 - The text limits on account DTOs (`@Size`) match the column sizes. Without them a too-long value comes back as a false "already exists" 409.
 - Schema changes go in a new Flyway migration (`ddl-auto=none`), never by editing an applied one. Enums are stored as strings (`@Enumerated(EnumType.STRING)`).

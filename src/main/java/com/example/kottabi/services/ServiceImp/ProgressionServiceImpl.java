@@ -74,7 +74,7 @@ public class ProgressionServiceImpl implements ProgressionService {
 	@Cacheable(value = "progressions", key = "'page:' + #page + '-' + #size")
 	@Override
 	public Page<ProgressionResponseDTO> consulterProgressions(int page, int size) {
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "id"));
 
 		Page<Progression> progressions = progressionRepo.findAll(pageable);
 

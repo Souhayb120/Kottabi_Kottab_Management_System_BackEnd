@@ -27,6 +27,9 @@ import java.time.LocalDate;
 @Service
 public class PresenceServiceImpl implements PresenceService {
 
+	/** The id breaks ties: many presences share a date, and paging needs a stable order. */
+	private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "date", "id");
+
 	static final String DUPLICATE_PRESENCE = "Une présence existe déjà pour cet élève à cette date";
 
 	private final PresenceMapper presenceMapper;
@@ -79,7 +82,7 @@ public class PresenceServiceImpl implements PresenceService {
 	@Cacheable(value = "presences", key = "'page:' + #page + '-' + #size")
 	@Override
 	public Page<PresenceResponseDTO> consulterLesAbsences(int page, int size) {
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, NEWEST_FIRST);
 		Page<Presence> presences = presenceRepo.findAll(pageable);
 		return presences.map(presence -> presenceMapper.toDTO(presence));
 	}
@@ -118,7 +121,7 @@ public class PresenceServiceImpl implements PresenceService {
 
 	@Override
 	public Page<PresenceResponseDTO> getPresenceByStatut(String statut , int page , int size) {
-		Pageable pageable = PageRequest.of(page, size);
+		Pageable pageable = PageRequest.of(page, size, NEWEST_FIRST);
 		Page<Presence> presences = presenceRepo.findByStatut(Statut.valueOf(statut) ,pageable);
 		Page<PresenceResponseDTO> presenceResponseDTOS = presences.map(presence -> presenceMapper.toDTO(presence));
 		return presenceResponseDTOS;
