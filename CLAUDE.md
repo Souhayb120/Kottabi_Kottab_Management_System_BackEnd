@@ -6,18 +6,17 @@ Frontend lives in a sibling repo: `../Kottabi_Kottab_Management_System_FrontEnd`
 
 ## Current state and next steps (2026-12-12): start here
 
-A full audit was done and most of it is fixed. **That work is committed on the local `audit-fixes` branch of both repos, not yet pushed or merged.** Deploy backend and frontend together: the order of a student's presences/progressions changed. Update this section when an item is done.
+A full audit was done and most of it is fixed. That work is merged into `main` in both repos. Deploy backend and frontend together: the order of a student's presences/progressions changed. Update this section when an item is done.
 
 Open, most important first:
 
-1. Merge `audit-fixes` into `main` and push, in both repos (the owner decides when).
-2. Remove the old report PDFs (`src/main/resources/reports/`, student data) from git history. A rewrite was tested on a separate copy (`git filter-branch --index-filter 'git rm -r -q --cached --ignore-unmatch src/main/resources/reports' -- --branches --tags`: 59 commits kept, final files identical). It is **not pushed**: the force-push to `main` needs the owner's explicit yes. Afterwards move local `main` to it without losing uncommitted work, and delete the local `login-hardening` branch (it still holds the PDFs).
-3. The owner revokes the old mail app password and puts a new one in `.env`.
-4. On a server, set `CORS_ALLOWED_ORIGINS` and `MYSQL_ROOT_PASSWORD`. MySQL reads the password only when its volume is first created; for an existing volume, change it inside MySQL first.
-5. Check by hand: one report with the real Gemini (its percentage against the student's presences), a real email, the new frontend screens in a browser, MySQL 8 and a running Redis. Only MariaDB 10.11, Redis down and a fake mail server were tested.
-6. Check the Docker network: the frontend's compose file expects `kottabi_backend_default`, but this one sets no project name, so Docker probably names it after the folder.
-7. Delete unused things: `spring-ai-starter-model-ollama` (unless `CHAT_MODEL` is `ollama`), `jackson-datatype-jsr310`, `--enable-preview` in `pom.xml`, `JwtUtil.extractRole`, `PdfRapportService.leftEdge` and its empty-line helpers, the ignored `password` field in `EleveRequestDTO`/`EnseignantRequestDTO`, `desktop.ini`, `conception/` (same images as `docs/`).
-8. Known limits: no self-service "forgot password"; the bootstrap admin has no email, so it can't be reset; PDFs of élèves deleted before the cleanup was added remain in `data/reports`; a verse number is not checked against its surah.
+1. Remove the old report PDFs (`src/main/resources/reports/`, student data) from git history. A rewrite was tested on a separate copy (`git filter-branch --index-filter 'git rm -r -q --cached --ignore-unmatch src/main/resources/reports' -- --branches --tags`: 59 commits kept, final files identical). It is **not pushed**: the force-push to `main` needs the owner's explicit yes. Afterwards move local `main` to it without losing uncommitted work, and delete the local `login-hardening` branch (it still holds the PDFs).
+2. The owner revokes the old mail app password and puts a new one in `.env`.
+3. On a server, set `CORS_ALLOWED_ORIGINS` and `MYSQL_ROOT_PASSWORD`. MySQL reads the password only when its volume is first created; for an existing volume, change it inside MySQL first.
+4. Check by hand: one report with the real Gemini (its percentage against the student's presences), a real email, the new frontend screens in a browser, MySQL 8 and a running Redis. Only MariaDB 10.11, Redis down and a fake mail server were tested.
+5. Check the Docker network: the frontend's compose file expects `kottabi_backend_default`, but this one sets no project name, so Docker probably names it after the folder.
+6. Delete unused things: `spring-ai-starter-model-ollama` (unless `CHAT_MODEL` is `ollama`), `jackson-datatype-jsr310`, `--enable-preview` in `pom.xml`, `JwtUtil.extractRole`, `PdfRapportService.leftEdge` and its empty-line helpers, the ignored `password` field in `EleveRequestDTO`/`EnseignantRequestDTO`, `desktop.ini`, `conception/` (same images as `docs/`).
+7. Known limits: no self-service "forgot password"; the bootstrap admin has no email, so it can't be reset; PDFs of élèves deleted before the cleanup was added remain in `data/reports`; a verse number is not checked against its surah.
 
 ## Stack
 
