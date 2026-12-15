@@ -16,7 +16,7 @@ Open, most important first:
 4. Check by hand: one report with the real Gemini (its percentage against the student's presences), a real email, the new frontend screens in a browser, MySQL 8 and a running Redis. Only MariaDB 10.11, Redis down and a fake mail server were tested.
 5. Check the Docker network: the frontend's compose file expects `kottabi_backend_default`, but this one sets no project name, so Docker probably names it after the folder.
 6. Delete unused things: `spring-ai-starter-model-ollama` (unless `CHAT_MODEL` is `ollama`), `jackson-datatype-jsr310`, `--enable-preview` in `pom.xml`, `JwtUtil.extractRole`, `PdfRapportService.leftEdge` and its empty-line helpers, the ignored `password` field in `EleveRequestDTO`/`EnseignantRequestDTO`, `desktop.ini`, `conception/` (same images as `docs/`).
-7. Known limits: no self-service "forgot password"; the bootstrap admin has no email, so it can't be reset; PDFs of élèves deleted before the cleanup was added remain in `data/reports`; a verse number is not checked against its surah.
+7. Known limits: an account without an email (such as the bootstrap admin) can't use "forgot password" or the admin reset; PDFs of élèves deleted before the cleanup was added remain in `data/reports`; a verse number is not checked against its surah.
 
 ## Stack
 
@@ -50,7 +50,7 @@ Env vars live in `.env` (gitignored). Spring does **not** read `.env` itself: th
 - `DTO/<Resource>DTO/` — request/response DTOs (request DTOs carry the validation); `mapper/` — MapStruct mappers
 - `config/` — security (`SecurityConfig`, `JwtAuthFilter`, `JwtUtil`, `JsonAuthenticationEntryPoint`, `PasswordChangeRequiredFilter`, `LoginAttemptService`), `AuthService`, `UserService`, `AdminBootstrap`, caching (`CacheConfig`, `RedisCacheConfig`), OpenAPI
 - `Exceptions/` — `GlobalExceptionHandler`, `ResourceNotFoundException`, `TooManyLoginAttemptsException`
-- `src/main/resources/db/migration/` — Flyway: V1 tables, V2 foreign keys, V3 enums as strings, V4 index on `presence.date`, V5 unique presence/participation, V6 `must_change_password`, V7 deleting an enseignant keeps their progressions/participations (`enseignant_id` becomes null)
+- `src/main/resources/db/migration/` — Flyway: V1 tables, V2 foreign keys, V3 enums as strings, V4 index on `presence.date`, V5 unique presence/participation, V6 `must_change_password`, V7 deleting an enseignant keeps their progressions/participations (`enseignant_id` becomes null), V8 "forgot password" code columns
 - Tests: `src/test/java/com/example/kottabi/Config/` (capital C, package `...Config`) and `.../services/ServiceImp/`. On Windows `Config` and `config` are the same folder: tests for `config/` classes go in the `Config` package and import them.
 
 ## Conventions
@@ -73,10 +73,11 @@ Env vars live in `.env` (gitignored). Spring does **not** read `.env` itself: th
 
 ## Auth
 
-- Only `/api/auth/login` (and Swagger) is public. `/api/auth/register` is ADMIN-only; `changePassword` acts on the token's user, never a username from the body.
+- Only `/api/auth/login`, `/api/auth/forgotPassword`, `/api/auth/verifyResetCode`, `/api/auth/resetPassword` (and Swagger) are public. `/api/auth/register` is ADMIN-only; `changePassword` acts on the token's user, never a username from the body.
 - No, invalid or expired token → 401 (`JsonAuthenticationEntryPoint`; the frontend sends 401 to /login). Valid token without the role → 403.
 - Login is throttled per username in memory (`LoginAttemptService`): 5 failures in 15 min lock it for 15 min → 429 with `Retry-After`, checked before the password. Per instance, reset on restart. `UserService.loadUserByUsername` compares names with the same `key()`, because the database ignores accents: otherwise `ádmin` would get extra guesses on `admin`.
 - Forgotten password: `POST /api/user/{id}/resetPassword` (ADMIN) emails a new generated password and sets `mustChangePassword`; if the email fails it answers 502 and the old password stays.
+- Self-service: `forgotPassword` (username or email) emails a 6-digit code (`@Async`, at most one per minute per account); an unknown account gets 404 and one without email 400 (the owner chose to say so, which lets anyone test whether an account exists). `verifyResetCode` checks the code without using it up, for the code step. `resetPassword` checks it again (BCrypt hash, 15 min, 5 wrong tries erase it), sets the password, clears `mustChangePassword` and the login lock, and returns a login token.
 - Accounts an admin creates start with `mustChangePassword`. Login returns it; `PasswordChangeRequiredFilter` answers 403 `code: PASSWORD_CHANGE_REQUIRED` to everything except `PATCH /api/auth/changePassword`, which clears it (and refuses a new password equal to the old one).
 
 ## Reports

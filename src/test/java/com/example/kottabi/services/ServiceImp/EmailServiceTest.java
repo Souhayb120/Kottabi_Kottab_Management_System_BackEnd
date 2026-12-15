@@ -47,6 +47,21 @@ class EmailServiceTest {
 	}
 
 	@Test
+	void resetCodeEmailCarriesTheCodeAndNoButton() throws Exception {
+		when(sender.createMimeMessage()).thenReturn(message);
+		new EmailService(sender, "kottab@x.ma", "https://kottabi.example.com").sendResetCode("eleve@x.ma", "eleve.test", "042917");
+		message.saveChanges();
+		var related = (jakarta.mail.Multipart) ((jakarta.mail.Multipart) message.getContent()).getBodyPart(0).getContent();
+		String html = (String) ((jakarta.mail.Multipart) related.getBodyPart(0).getContent()).getBodyPart(1).getContent();
+
+		assertTrue(html.contains("042917"));
+		assertFalse(html.contains("{{"), "a placeholder was not filled");
+		assertFalse(html.contains("/login"));
+		assertFalse(message.getSubject().contains("042917"));
+		Files.writeString(Path.of("target/reset-code-email.html"), html);
+	}
+
+	@Test
 	void escapesTheUsernameAndHasNoButtonWithoutAnAddress() throws Exception {
 		String html = textAndHtml("", "<b>x</b>")[1];
 

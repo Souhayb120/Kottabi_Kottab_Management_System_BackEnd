@@ -6,6 +6,8 @@ import com.example.kottabi.DTO.ConcourDTO.ConcourRequestDTO;
 import com.example.kottabi.DTO.EnseignantDTO.EnseignantRequestDTO;
 import com.example.kottabi.DTO.ParticipationDTO.ParticipationRequestDTO;
 import com.example.kottabi.DTO.ProgressionDTO.ProgressionRequestDTO;
+import com.example.kottabi.DTO.UserDTO.ForgotPasswordRequest;
+import com.example.kottabi.DTO.UserDTO.ResetPasswordRequest;
 import com.example.kottabi.enums.NiveauHifz;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -71,5 +73,14 @@ class RequestValidationTest {
 		assertEquals(Set.of("note"), invalidFields(participation(20.5, 1)));
 		assertEquals(Set.of("note"), invalidFields(participation(-1, 1)));
 		assertEquals(Set.of("classement"), invalidFields(participation(15, 0)));
+	}
+
+	@Test
+	void resetPasswordNeedsSixDigitsAndEightCharacters() {
+		assertEquals(Set.of(), invalidFields(new ResetPasswordRequest("eleve.test", "042917", "12345678")));
+		assertEquals(Set.of("code"), invalidFields(new ResetPasswordRequest("eleve.test", "42917", "12345678")));
+		assertEquals(Set.of("code"), invalidFields(new ResetPasswordRequest("eleve.test", "04291a", "12345678")));
+		assertEquals(Set.of("newPassword"), invalidFields(new ResetPasswordRequest("eleve.test", "042917", "short")));
+		assertEquals(Set.of("identifier"), invalidFields(new ForgotPasswordRequest(" ")));
 	}
 }

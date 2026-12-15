@@ -1,6 +1,7 @@
 package com.example.kottabi.models;
 
 import com.example.kottabi.enums.Role;
+import java.time.Instant;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -38,6 +39,13 @@ public class UserEntity implements UserDetails {
 	private boolean mustChangePassword;
 	@Enumerated(value = EnumType.STRING)
 	private Role role;
+	/** "Forgot password" code: BCrypt hash, expiry and wrong tries (see UserPasswordServiceImpl). */
+	@Column(name = "reset_code_hash")
+	private String resetCodeHash;
+	@Column(name = "reset_code_expires_at")
+	private Instant resetCodeExpiresAt;
+	@Column(name = "reset_code_attempts", nullable = false)
+	private int resetCodeAttempts;
 
 
 
