@@ -58,7 +58,7 @@ public class EleveServiceImpl implements EleveService {
 		eleve.setMustChangePassword(true);
 		Eleve saved = eleveRepo.save(eleve);
 		// Email only once the account exists (a duplicate username used to get an email anyway).
-		emailService.sendPassword(saved.getEmail(), password);
+		emailService.sendPassword(saved.getEmail(), saved.getUsername(), password);
 		return eleveMapper.toDTO(saved);
 	}
 

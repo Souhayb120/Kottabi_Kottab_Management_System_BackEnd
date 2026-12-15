@@ -75,7 +75,7 @@ class UserPasswordServiceImplTest {
 		service.reinitialiserMotDePasse(4);
 
 		ArgumentCaptor<String> sent = ArgumentCaptor.forClass(String.class);
-		verify(emailService).sendPasswordNow(eq("eleve@x.ma"), sent.capture());
+		verify(emailService).sendPasswordNow(eq("eleve@x.ma"), eq("eleve.test"), sent.capture());
 		assertTrue(encoder.matches(sent.getValue(), user.getPassword()));
 		assertTrue(user.isMustChangePassword());
 		assertDoesNotThrow(() -> loginAttempts.verifierNonBloque("eleve.test"));
@@ -86,7 +86,7 @@ class UserPasswordServiceImplTest {
 	void resetFailsWhenTheEmailCannotBeSent() {
 		user.setEmail("eleve@x.ma");
 		when(repository.findById(4L)).thenReturn(Optional.of(user));
-		doThrow(new MailSendException("down")).when(emailService).sendPasswordNow(any(), any());
+		doThrow(new MailSendException("down")).when(emailService).sendPasswordNow(any(), any(), any());
 
 		ResponseStatusException ex = assertThrows(ResponseStatusException.class, () -> service.reinitialiserMotDePasse(4));
 

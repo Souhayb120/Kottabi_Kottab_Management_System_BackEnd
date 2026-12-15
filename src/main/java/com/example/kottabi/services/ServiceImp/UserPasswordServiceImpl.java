@@ -66,7 +66,7 @@ public class UserPasswordServiceImpl implements UserPasswordService {
 		user.setMustChangePassword(true);
 		userRepository.saveAndFlush(user);
 		try {
-			emailService.sendPasswordNow(user.getEmail(), password);
+			emailService.sendPasswordNow(user.getEmail(), user.getUsername(), password);
 		} catch (MailException e) {
 			// The exception rolls the new password back.
 			throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "L'email n'a pas pu être envoyé, le mot de passe n'a pas changé", e);

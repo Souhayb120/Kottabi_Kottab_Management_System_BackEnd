@@ -24,7 +24,7 @@ Open, most important first:
 - MapStruct + Lombok (annotation processors configured in `pom.xml`)
 - Redis via `@Cacheable` / `@CacheEvict` (`@EnableCaching` in `KottabiApplication`)
 - Spring AI (Google GenAI / Gemini) for reports: `RapportService` builds the student data and calls the model; the prompts are plain text in `src/main/resources/prompts/` (the user prompt is a `String.formatted` template, 6 `%s` in a fixed order). PDFBox + ICU4J render the Arabic PDF (`PdfRapportService`, fonts in `src/main/resources/fonts`)
-- Spring Mail: generated passwords are emailed (`@Async`) when an admin creates an élève/enseignant; a password reset waits for the mail server (`sendPasswordNow`)
+- Spring Mail: generated passwords are emailed (`@Async`) when an admin creates an élève/enseignant; a password reset waits for the mail server (`sendPasswordNow`). HTML page in `src/main/resources/email/` (tables and inline styles only, logo as an inline PNG: Gmail shows no SVG)
 
 ## Commands
 
@@ -40,7 +40,7 @@ docker compose up --build       # MySQL :3308 and Redis :6379 (this machine only
 
 To try the real app without touching the dev database: start XAMPP's `mysqld` on an empty data folder (`mysql_install_db.exe --datadir=...`) and another port, then run the packaged jar with `SPRING_DATABASE_URL`, `SERVER_PORT`, dummy keys and `KOTTABI_ADMIN_*` set.
 
-Env vars live in `.env` (gitignored). Spring does **not** read `.env` itself: the IDE run configuration injects it; from a shell use `set -a; . ./.env; set +a` first. Required: `SPRING_DATABASE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET` (≥ 32 bytes, HS256), `GEMINI_API_KEY`, `CHAT_MODEL`, `CHAT_MODEL_VERSION`, `MAIL_HOST`, `SPRING_EMAIL`, `SPRING_EMAIL_PASSWORD`. Optional: `REDIS_HOST` / `REDIS_PORT`, `CACHE_TTL` (10m), `REDIS_CONNECT_TIMEOUT` / `REDIS_TIMEOUT` (500ms), `REPORTS_DIR` (`./data/reports`), `CORS_ALLOWED_ORIGINS` (comma-separated frontend addresses; default localhost 8080 and 5173), `MYSQL_ROOT_PASSWORD` (Docker Compose only), `KOTTABI_ADMIN_USERNAME` / `KOTTABI_ADMIN_PASSWORD` (creates the first admin at startup when none exists, `config/AdminBootstrap`). Swagger UI: `/swagger-ui.html`.
+Env vars live in `.env` (gitignored). Spring does **not** read `.env` itself: the IDE run configuration injects it; from a shell use `set -a; . ./.env; set +a` first. Required: `SPRING_DATABASE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET` (≥ 32 bytes, HS256), `GEMINI_API_KEY`, `CHAT_MODEL`, `CHAT_MODEL_VERSION`, `MAIL_HOST`, `SPRING_EMAIL`, `SPRING_EMAIL_PASSWORD`. Optional: `REDIS_HOST` / `REDIS_PORT`, `CACHE_TTL` (10m), `REDIS_CONNECT_TIMEOUT` / `REDIS_TIMEOUT` (500ms), `REPORTS_DIR` (`./data/reports`), `CORS_ALLOWED_ORIGINS` (comma-separated frontend addresses; default localhost 8080 and 5173), `FRONTEND_URL` (login button in emails; no button when empty), `MYSQL_ROOT_PASSWORD` (Docker Compose only), `KOTTABI_ADMIN_USERNAME` / `KOTTABI_ADMIN_PASSWORD` (creates the first admin at startup when none exists, `config/AdminBootstrap`). Swagger UI: `/swagger-ui.html`.
 
 ## Layout (`src/main/java/com/example/kottabi`)
 

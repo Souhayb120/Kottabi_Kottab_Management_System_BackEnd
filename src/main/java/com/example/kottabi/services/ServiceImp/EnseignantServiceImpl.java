@@ -46,7 +46,7 @@ public class EnseignantServiceImpl implements EnseignantService {
 		enseignant.setMustChangePassword(true);
 		Enseignant saved = enseignantRepo.save(enseignant);
 		// Email only once the account exists.
-		emailService.sendPassword(saved.getEmail(), password);
+		emailService.sendPassword(saved.getEmail(), saved.getUsername(), password);
 		return enseignantMapper.toDTO(saved);
 	}
 
