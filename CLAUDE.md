@@ -4,19 +4,22 @@ Spring Boot REST API for a Quranic school (kottab): students (élèves), teacher
 
 Frontend lives in a sibling repo: `../Kottabi_Kottab_Management_System_FrontEnd` (React + Vite). It calls this API through a `/api` proxy (Vite dev → `localhost:8080`, nginx in Docker → `kottabi:8080`).
 
-## Current state and next steps (2026-12-12): start here
+## Current state and next steps (2026-12-15): start here
 
-A full audit was done and most of it is fixed. That work is merged into `main` in both repos. Deploy backend and frontend together: the order of a student's presences/progressions changed. Update this section when an item is done.
+Everything is merged into `main` and pushed in both repos; CI passes. Deploy backend and frontend together: the login page calls the new "forgot password" endpoints, and the first start runs migration V8. Update this section when an item is done.
+
+Done since 2026-12-12: lists newest first (presence, progression, participation); designed Arabic/French password email with the username (`src/main/resources/email/`); self-service "forgot password" (code by email, three steps on the login page). Frontend: load errors with retry, named delete dialogs, readable sizes and contrast, written-out dates, no false "server unreachable" toast on cancelled requests, animated sidebar that folds to icons.
 
 Open, most important first:
 
-1. Remove the old report PDFs (`src/main/resources/reports/`, student data) from git history. A rewrite was tested on a separate copy (`git filter-branch --index-filter 'git rm -r -q --cached --ignore-unmatch src/main/resources/reports' -- --branches --tags`: 59 commits kept, final files identical). It is **not pushed**: the force-push to `main` needs the owner's explicit yes. Afterwards move local `main` to it without losing uncommitted work, and delete the local `login-hardening` branch (it still holds the PDFs).
-2. The owner revokes the old mail app password and puts a new one in `.env`.
-3. On a server, set `CORS_ALLOWED_ORIGINS` and `MYSQL_ROOT_PASSWORD`. MySQL reads the password only when its volume is first created; for an existing volume, change it inside MySQL first.
-4. Check by hand: one report with the real Gemini (its percentage against the student's presences), a real email, the new frontend screens in a browser, MySQL 8 and a running Redis. Only MariaDB 10.11, Redis down and a fake mail server were tested.
-5. Check the Docker network: the frontend's compose file expects `kottabi_backend_default`, but this one sets no project name, so Docker probably names it after the folder.
-6. Delete unused things: `spring-ai-starter-model-ollama` (unless `CHAT_MODEL` is `ollama`), `jackson-datatype-jsr310`, `--enable-preview` in `pom.xml`, `JwtUtil.extractRole`, `PdfRapportService.leftEdge` and its empty-line helpers, the ignored `password` field in `EleveRequestDTO`/`EnseignantRequestDTO`, `desktop.ini`, `conception/` (same images as `docs/`).
-7. Known limits: an account without an email (such as the bootstrap admin) can't use "forgot password" or the admin reset; PDFs of élèves deleted before the cleanup was added remain in `data/reports`; a verse number is not checked against its surah.
+1. **The GitHub repo is still public** (checked 2026-12-15) and its history holds old report PDFs (`src/main/resources/reports/`, student data). The owner makes it private first. Then rewrite the history: tested on a separate copy (`git filter-branch --index-filter 'git rm -r -q --cached --ignore-unmatch src/main/resources/reports' -- --branches --tags`: 59 commits kept, final files identical). The force-push to `main` needs the owner's explicit yes. Afterwards move local `main` to it without losing uncommitted work, and delete the local `login-hardening` branch (it still holds the PDFs).
+2. The owner revokes the old mail app password and puts a new one in `.env`. Gmail SMTP accepted a test email on 2026-12-14 with the current one.
+3. On a server, set `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL` (login button in emails) and `MYSQL_ROOT_PASSWORD`. MySQL reads the password only when its volume is first created; for an existing volume, change it inside MySQL first.
+4. Check by hand: "forgot password" end to end with the real backend and a real inbox (only a fake server was used); how the new emails look in Gmail and on a phone (the owner has not confirmed); one report with the real Gemini (its percentage against the student's presences); the frontend screens on a real phone with real data; MySQL 8 and a running Redis (only MariaDB 10.11 and Redis down were tested).
+5. Next feature, planned and not started: a one-screen roll call. `GET /api/presence/appel?date=` returns the day's presences; `PUT /api/presence/appel` with `{ date, presences: [{ eleveId, statut }] }` creates or updates them in one transaction (404 for an unknown élève, nothing saved), evicting `presences`. Frontend page `/presence/appel`: every student listed with four radio buttons, present by default, sending only new or changed lines; open to ADMIN and ENSEIGNANT (add Presence to the teacher menu).
+6. Check the Docker network: the frontend's compose file expects `kottabi_backend_default`, but this one sets no project name, so Docker probably names it after the folder.
+7. Delete unused things: `spring-ai-starter-model-ollama` (unless `CHAT_MODEL` is `ollama`), `jackson-datatype-jsr310`, `--enable-preview` in `pom.xml`, `JwtUtil.extractRole`, `PdfRapportService.leftEdge` and its empty-line helpers, the ignored `password` field in `EleveRequestDTO`/`EnseignantRequestDTO`, `desktop.ini`, `conception/` (same images as `docs/`).
+8. Known limits: "forgot password" tells whether a username or email exists (the owner's choice); an account without an email (such as the bootstrap admin) can't use it or the admin reset; PDFs of élèves deleted before the cleanup was added remain in `data/reports`; a verse number is not checked against its surah.
 
 ## Stack
 
