@@ -8,6 +8,8 @@ Frontend lives in a sibling repo: `../Kottabi_Kottab_Management_System_FrontEnd`
 
 Everything is merged into `main` and pushed in both repos; CI passes. Deploy backend and frontend together: the login page calls the new "forgot password" endpoints, and the first start runs migration V8. Update this section when an item is done.
 
+Done on 2026-12-15: one-screen roll call (`GET`/`PUT /api/presence/appel`, frontend page `/presence/appel`, Presence and roll call in the teacher menu); login video re-encoded (4 MB to 0.8 MB, no audio); sidebar opens on hover; new browser-tab icon. The local dev database holds made-up demo data (12 élèves, 3 enseignants, password `Kottabi@2026`).
+
 Done since 2026-12-12: lists newest first (presence, progression, participation); designed Arabic/French password email with the username (`src/main/resources/email/`); self-service "forgot password" (code by email, three steps on the login page). Frontend: load errors with retry, named delete dialogs, readable sizes and contrast, written-out dates, no false "server unreachable" toast on cancelled requests, animated sidebar that folds to icons.
 
 Open, most important first:
@@ -16,10 +18,9 @@ Open, most important first:
 2. The owner revokes the old mail app password and puts a new one in `.env`. Gmail SMTP accepted a test email on 2026-12-14 with the current one.
 3. On a server, set `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL` (login button in emails) and `MYSQL_ROOT_PASSWORD`. MySQL reads the password only when its volume is first created; for an existing volume, change it inside MySQL first.
 4. Check by hand: "forgot password" end to end with the real backend and a real inbox (only a fake server was used); how the new emails look in Gmail and on a phone (the owner has not confirmed); one report with the real Gemini (its percentage against the student's presences); the frontend screens on a real phone with real data; MySQL 8 and a running Redis (only MariaDB 10.11 and Redis down were tested).
-5. Next feature, planned and not started: a one-screen roll call. `GET /api/presence/appel?date=` returns the day's presences; `PUT /api/presence/appel` with `{ date, presences: [{ eleveId, statut }] }` creates or updates them in one transaction (404 for an unknown élève, nothing saved), evicting `presences`. Frontend page `/presence/appel`: every student listed with four radio buttons, present by default, sending only new or changed lines; open to ADMIN and ENSEIGNANT (add Presence to the teacher menu).
-6. Check the Docker network: the frontend's compose file expects `kottabi_backend_default`, but this one sets no project name, so Docker probably names it after the folder.
-7. Delete unused things: `spring-ai-starter-model-ollama` (unless `CHAT_MODEL` is `ollama`), `jackson-datatype-jsr310`, `--enable-preview` in `pom.xml`, `JwtUtil.extractRole`, `PdfRapportService.leftEdge` and its empty-line helpers, the ignored `password` field in `EleveRequestDTO`/`EnseignantRequestDTO`, `desktop.ini`, `conception/` (same images as `docs/`).
-8. Known limits: "forgot password" tells whether a username or email exists (the owner's choice); an account without an email (such as the bootstrap admin) can't use it or the admin reset; PDFs of élèves deleted before the cleanup was added remain in `data/reports`; a verse number is not checked against its surah.
+5. Check the Docker network: the frontend's compose file expects `kottabi_backend_default`, but this one sets no project name, so Docker probably names it after the folder.
+6. Delete unused things: `spring-ai-starter-model-ollama` (unless `CHAT_MODEL` is `ollama`), `jackson-datatype-jsr310`, `--enable-preview` in `pom.xml`, `JwtUtil.extractRole`, `PdfRapportService.leftEdge` and its empty-line helpers, the ignored `password` field in `EleveRequestDTO`/`EnseignantRequestDTO`, `desktop.ini`, `conception/` (same images as `docs/`).
+7. Known limits: "forgot password" tells whether a username or email exists (the owner's choice); an account without an email (such as the bootstrap admin) can't use it or the admin reset; PDFs of élèves deleted before the cleanup was added remain in `data/reports`; a verse number is not checked against its surah.
 
 ## Stack
 
@@ -64,6 +65,7 @@ Env vars live in `.env` (gitignored). Spring does **not** read `.env` itself: th
 - List endpoints return Spring `Page<DTO>` (`page`, `size` query params, 0-based; the frontend reads `content`, `totalPages`, `totalElements`). Put `@Max(PageLimits.MAX_SIZE)` (1000, what the frontend's select options request) on every `size` param.
 - Paged list queries that map to DTOs with nested entities declare `@EntityGraph(attributePaths = ...)` so associations load in the same SELECT. Don't put whole collections in list DTOs; expose a count (see `Concour.participantCount`, a `@Formula`).
 - Dashboard counters come from `GET /api/stats` (one request); attendance counts from `GET /api/presence/counts`.
+- Roll call: `GET /api/presence/appel?date=` returns the day's presences; `PUT /api/presence/appel` with `{ date, presences: [{ eleveId, statut }] }` creates or updates them in one transaction. An unknown élève → 404, the same élève twice → 400; either way nothing is saved.
 - Validation lives on request DTOs (the frontend can be bypassed) and every write body is `@Valid`. Participation notes are out of 20; verses are 1..286 with `versetFin >= versetDebut`.
 - Uniqueness: one presence per élève per day, one participation per élève per concours (V5). Services check first and throw `ResponseStatusException(CONFLICT)` with a French message; `GlobalExceptionHandler` maps a race on the same keys to that message.
 - Errors: throw `ResourceNotFoundException` (404) for missing rows, never a bare `RuntimeException` (500). Every error body is `{ timestamp, status, error, message }` (validation errors: `field → message`); bad input/enums → 400, unique violations → 409, unexpected → 500 with internals hidden.

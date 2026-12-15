@@ -1,7 +1,11 @@
 package com.example.kottabi.controller;
 
 import jakarta.validation.constraints.Max;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
+import com.example.kottabi.DTO.PresenceDTO.AppelRequestDTO;
+import org.springframework.format.annotation.DateTimeFormat;
 import com.example.kottabi.enums.Statut;
 import com.example.kottabi.DTO.PresenceDTO.PresenceRequestDTO;
 import com.example.kottabi.DTO.PresenceDTO.PresenceResponseDTO;
@@ -56,6 +60,20 @@ public class PresenceController {
 		@RequestParam(defaultValue = "10") @Max(PageLimits.MAX_SIZE) int size
 	) {
 		return presenceService.consulterPresencesByEleve(username, page, size);
+	}
+
+	/** The roll call of a day: every presence recorded on that date. */
+	@GetMapping("/appel")
+	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
+	public List<PresenceResponseDTO> consulterAppel(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+		return presenceService.consulterAppel(date);
+	}
+
+	/** Saves a day's roll call in one transaction: creates or updates each line; an unknown élève saves nothing (404). */
+	@PutMapping("/appel")
+	@PreAuthorize("hasAnyRole('ADMIN','ENSEIGNANT')")
+	public List<PresenceResponseDTO> faireAppel(@Valid @RequestBody AppelRequestDTO appel) {
+		return presenceService.faireAppel(appel);
 	}
 
 	/** All statut counts in one request. */

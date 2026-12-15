@@ -1,7 +1,14 @@
 package com.example.kottabi.services.ServiceImp;
 
-import java.util.Map;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import com.example.kottabi.DTO.PresenceDTO.AppelRequestDTO;
+import org.springframework.transaction.annotation.Transactional;
 import com.example.kottabi.Exceptions.ResourceNotFoundException;
 import com.example.kottabi.DTO.PresenceDTO.PresenceRequestDTO;
 import com.example.kottabi.DTO.PresenceDTO.PresenceResponseDTO;
@@ -31,6 +38,7 @@ public class PresenceServiceImpl implements PresenceService {
 	private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "date", "id");
 
 	static final String DUPLICATE_PRESENCE = "Une présence existe déjà pour cet élève à cette date";
+	static final String ELEVE_TWICE = "Un élève apparaît deux fois dans l'appel";
 
 	private final PresenceMapper presenceMapper;
 	private final PresenceRepo presenceRepo;
@@ -102,6 +110,47 @@ public class PresenceServiceImpl implements PresenceService {
 		Page<Presence> presences = presenceRepo.findByDate(dateNow ,pageable);
 		Page<PresenceResponseDTO> presenceResponseDTOS = presences.map(presence -> presenceMapper.toDTO(presence));
 		return presenceResponseDTOS;
+	}
+
+	@Transactional(readOnly = true)
+	@Override
+	public List<PresenceResponseDTO> consulterAppel(LocalDate date) {
+		return presenceRepo.findByDate(date, Sort.by("id")).stream().map(presenceMapper::toDTO).toList();
+	}
+
+	@Transactional
+	@CacheEvict(value = "presences", allEntries = true)
+	@Override
+	public List<PresenceResponseDTO> faireAppel(AppelRequestDTO appel) {
+		LocalDate date = appel.getDate();
+		Map<Long, Statut> statuts = new LinkedHashMap<>();
+		for (AppelRequestDTO.Ligne ligne : appel.getPresences()) {
+			if (statuts.put(ligne.getEleveId(), ligne.getStatut()) != null) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ELEVE_TWICE);
+			}
+		}
+		// Every élève is checked before anything is written.
+		Map<Long, Eleve> eleves = eleveRepo.findAllById(statuts.keySet()).stream()
+				.collect(Collectors.toMap(Eleve::getId, Function.identity()));
+		if (eleves.size() != statuts.size()) {
+			throw new ResourceNotFoundException("Eleve not found");
+		}
+		Map<Long, Presence> existantes = presenceRepo.findByDateAndEleveIdIn(date, statuts.keySet()).stream()
+				.collect(Collectors.toMap(p -> p.getEleve().getId(), Function.identity()));
+
+		List<Presence> aEnregistrer = new ArrayList<>();
+		statuts.forEach((eleveId, statut) -> {
+			Presence presence = existantes.get(eleveId);
+			if (presence == null) {
+				presence = new Presence();
+				presence.setDate(date);
+				presence.setEleve(eleves.get(eleveId));
+			}
+			presence.setStatut(statut);
+			aEnregistrer.add(presence);
+		});
+		presenceRepo.saveAll(aEnregistrer);
+		return consulterAppel(date);
 	}
 
 	@Override
